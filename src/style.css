@@ -5,11 +5,10 @@
   --mp-tile-edge: #fff;
   --mp-tile-shade: #ecebe7;
   --mp-tile-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
-  --mp-tile-size: 3cqi; /* tile text size; cqi = 1% of the component's width, so poems scale with the board */
+  --mp-tile-size: 3cqi; /* largest tile text size; cqi = 1% of the component's width, so poems scale with the board.
+                          Tiles shrink below this (--mp-fit, set by the component) so every word fits. */
   --mp-board-bg: #e9e6df;
   --mp-board-border: rgba(0, 0, 0, 0.08);
-  --mp-tray-bg: rgba(0, 0, 0, 0.04);
-  --mp-tray-height: 9.6em; /* about four rows of tiles */
   --mp-ui-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mp-ui-fg: #222;
   --mp-ui-muted: #666;
@@ -40,7 +39,7 @@
 .mp-tile {
   box-sizing: border-box;
   font-family: var(--mp-tile-font);
-  font-size: var(--mp-tile-size);
+  font-size: calc(var(--mp-tile-size) * var(--mp-fit, 1));
   line-height: 1.2;
   color: var(--mp-tile-fg);
   white-space: nowrap;
@@ -69,7 +68,8 @@
   outline-offset: 2px;
 }
 
-.mp-tile--lifted {
+.mp-tile--lifted,
+.mp--measuring .mp-board .mp-tile {
   visibility: hidden;
 }
 
@@ -91,31 +91,6 @@
 .mp--dragging,
 .mp--dragging * {
   cursor: grabbing;
-}
-
-/* The tray scrolls sideways. Tray tiles allow a sideways swipe to scroll it; any other direction
-   picks the tile up. */
-.mp-tray {
-  font-size: var(--mp-tile-size);
-  height: var(--mp-tray-height);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: flex-start;
-  gap: 0.5em 0.55em;
-  padding: 0.6em;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  background: var(--mp-tray-bg);
-  border-radius: var(--mp-radius);
-}
-
-.mp-tray .mp-tile {
-  flex: none;
-  touch-action: pan-x;
 }
 
 .mp-controls {

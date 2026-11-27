@@ -23,26 +23,16 @@ window.fetch = async (input, init) => {
   if (url.pathname !== '/api/poem') return realFetch(input, init);
   await new Promise((r) => setTimeout(r, 250)); // feel like a network
   const res = await handlePoemRequest(new Request(url, init), { words: defaultWords, storage });
-  showStored();
   return res;
 };
 
-const stored = document.getElementById('stored');
-async function showStored() {
-  const s = await storage.get();
-  stored.textContent = `Stored: version ${s?.version ?? 0}, ${s?.magnets.length ?? 0} magnets`;
-}
-showStored();
-
-// Another visitor saves a random three-word poem behind this page's back.
-document.getElementById('other').addEventListener('click', async () => {
+// To see the conflict message: move a word, run `demoOtherVisitorSaves()` in the console, then Save.
+window.demoOtherVisitorSaves = async () => {
   const s = (await storage.get()) ?? { version: 0, magnets: [] };
   const tiles = normalizeWords(defaultWords);
   const pick = () => tiles[Math.floor(Math.random() * tiles.length)].id;
   const ids = [...new Set([pick(), pick(), pick()])];
-  const magnets = ids.map((id, i) => ({ id, x: 0.3 + i * 0.12, y: 0.5 }));
-  await storage.put({ version: s.version + 1, magnets }, s.version);
-  showStored();
-});
+  await storage.put({ version: s.version + 1, magnets: ids.map((id, i) => ({ id, x: 0.3 + i * 0.12, y: 0.5 })) }, s.version);
+};
 
 createRoot(document.getElementById('app')).render(createElement(MagneticPoem, { endpoint: '/api/poem' }));

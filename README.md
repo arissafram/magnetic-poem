@@ -34,17 +34,19 @@ Props:
   `save({ baseVersion, magnets })` → `Promise<{ ok: true, state } | { ok: false, current }>`.
 - `className`, `style`.
 
-Drag magnets from the tray onto the board; drag them off the board to put them back. Tiles are
-focusable: Enter puts a tray tile on the board, arrow keys nudge a board tile (Shift for bigger
-steps), and Delete returns it to the tray. Pointer and sideways-wheel events don't reach the
+Every word lives on the one board, scattered like magnets on a fridge. Each word has a fixed home
+spot (worked out from the word list, the same on every load); the saved poem records only the
+words that were moved away from home. Drag a word anywhere on the board to move it. Tiles are
+focusable: arrow keys nudge a word (Shift for bigger steps) and Delete sends it back home. Words
+shrink as needed so the whole list fits. Pointer and sideways-wheel events don't reach the
 component's parent, so it works inside a swipeable carousel.
 
 ### Theming
 
 Override these custom properties on `.mp` or an ancestor: `--mp-tile-bg`, `--mp-tile-fg`,
 `--mp-tile-edge`, `--mp-tile-shade`, `--mp-tile-font`, `--mp-tile-size` (default `3cqi`, 3% of
-the component's width, so a poem looks the same at any size), `--mp-board-bg`,
-`--mp-board-border`, `--mp-tray-bg`, `--mp-tray-height`, `--mp-ui-font`, `--mp-ui-fg`,
+the component's width, so a poem looks the same at any size; the largest size, tiles shrink below
+it to fit the list), `--mp-board-bg`, `--mp-board-border`, `--mp-ui-font`, `--mp-ui-fg`,
 `--mp-ui-muted`, `--mp-accent`, `--mp-accent-fg`, `--mp-focus`, `--mp-radius`.
 
 ## Server
@@ -82,7 +84,8 @@ the function URL's own CORS settings handle it.
 ### HTTP contract
 
 State: `{ version: number, magnets: [{ id, x, y }] }`. `x` and `y` are the tile's top-left corner
-as a fraction (0–1) of the board's width and height. Later magnets sit on top.
+as a fraction (0–1) of the board's width and height. Only words moved from their home spot are
+listed; later magnets sit on top.
 
 | Request | Response |
 | --- | --- |
@@ -116,7 +119,7 @@ general-purpose list of about 170 words plus suffixes.
 
 ```bash
 npm install
-npm run dev      # demo page with an in-memory server and a "another visitor saves" button
+npm run dev      # demo page with an in-memory server; run demoOtherVisitorSaves() in the console to see a conflict
 npm test
 npm run build    # dist/index.js, dist/server.js, dist/magnetic-poem.css
 ```

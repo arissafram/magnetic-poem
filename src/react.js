@@ -1,6 +1,7 @@
 // The <MagneticPoem> React component. Written without JSX so it needs no compile step.
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { normalizeWords, cleanMagnets, defaultWords } from './words.js';
+import { homeLayout, hashString } from './layout.js';
 
 const DRAG_THRESHOLD = 4; // px of movement before a press becomes a drag
 const NUDGE = 0.01;
@@ -8,12 +9,7 @@ const NUDGE_BIG = 0.05;
 
 /** A fixed tilt from −3° to 3° derived from the tile id, so it is the same on every load. */
 export function tileTilt(id) {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    hash ^= id.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return ((hash >>> 0) % 601) / 100 - 3;
+  return (hashString(id) % 601) / 100 - 3;
 }
 
 const round4 = (v) => Math.round(v * 10000) / 10000;
@@ -45,30 +41,20 @@ function endpointApi(endpoint) {
 export function MagneticPoem({ words = defaultWords, endpoint, load, save, className, style }) {
   const tiles = useMemo(() => normalizeWords(words), [words]);
   const tileById = useMemo(() => new Map(tiles.map((t) => [t.id, t])), [tiles]);
-  const sortedTiles = useMemo(
-    () =>
-      [...tiles].sort(
-        (a, b) =>
-          a.text.localeCompare(b.text, undefined, { sensitivity: 'base' }) ||
-          (a.text < b.text ? -1 : a.text > b.text ? 1 : 0) ||
-          a.id.localeCompare(b.id, undefined, { numeric: true }),
-      ),
-    [tiles],
-  );
 
   const [base, setBase] = useState(null); // last loaded or saved PoemState
   const [magnets, setMagnets] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | load-error | idle | saving | saved | save-error | conflict
   const [conflict, setConflict] = useState(null);
   const [drag, setDrag] = useState(null); // { id, left, top } while dragging, root-relative px
+  const [layout, setLayout] = useState(null); // { scale, positions } home spots, once measured
 
   const rootRef = useRef(null);
   const boardRef = useRef(null);
-  const trayRef = useRef(null);
   const dragRef = useRef(null);
   const focusRef = useRef(null);
   const latest = useRef({});
-  latest.current = { tileById, status, api: endpoint ? endpointApi(endpoint) : { load, save } };
+  latest.current = { tileById, status, layout, api: endpoint ? endpointApi(endpoint) : { load, save } };
 
   const clean = (state) => ({
     version: Number.isInteger(state?.version) ? state.version : 0,
@@ -140,6 +126,33 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
   const place = (id, x, y) => setMagnets((prev) => [...prev.filter((m) => m.id !== id), { id, x: round4(x), y: round4(y) }]);
   const remove = (id) => setMagnets((prev) => prev.filter((m) => m.id !== id));
 
+  // Measure every tile (as a fraction of the board at scale 1) and work out the home layout.
+  // Tile widths scale with the board, so this only needs redoing when the words or fonts change,
+  // or when the board first gets a size (e.g. it started in a hidden carousel slide).
+  useLayoutEffect(() => {
+    const board = boardRef.current;
+    let done = false;
+    const measure = () => {
+      const W = board.clientWidth;
+      const H = board.clientHeight;
+      if (!W || !H) return;
+      const current = latest.current.layout?.scale ?? 1;
+      const sizes = new Map();
+      for (const el of board.querySelectorAll('[data-mp-tile]')) {
+        sizes.set(el.dataset.mpTile, { w: el.offsetWidth / W / current, h: el.offsetHeight / H / current });
+      }
+      if (sizes.size !== tiles.length) return;
+      done = true;
+      setLayout(homeLayout(sizes));
+    };
+    measure();
+    const ro = new ResizeObserver(() => { if (!done) measure(); });
+    ro.observe(board);
+    let cancelled = false;
+    document.fonts?.ready.then(() => { if (!cancelled) measure(); });
+    return () => { cancelled = true; ro.disconnect(); };
+  }, [tiles]);
+
   // Pointer dragging and event isolation, with native listeners so the component can stop events
   // from reaching the host (e.g. a swipeable carousel) without hiding them from React.
   useEffect(() => {
@@ -152,7 +165,7 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
       const el = e.target.closest?.('[data-mp-tile]');
       if (!el || !root.contains(el)) return;
       const st = latest.current.status;
-      if (st === 'loading' || st === 'load-error') return;
+      if (st === 'loading' || st === 'load-error' || !latest.current.layout) return;
       const r = el.getBoundingClientRect();
       const w = el.offsetWidth;
       const hgt = el.offsetHeight;
@@ -195,34 +208,13 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
       const { maxX, maxY, board } = limits(d.w, d.h);
       const left = e.clientX - d.offX;
       const top = e.clientY - d.offY;
-      const cx = left + d.w / 2;
-      const cy = top + d.h / 2;
-      const onBoard = cx >= board.left && cx <= board.right && cy >= board.top && cy <= board.bottom;
-      if (onBoard) {
-        place(d.id, clamp((left - board.left) / board.width, 0, maxX), clamp((top - board.top) / board.height, 0, maxY));
-      } else {
-        remove(d.id);
-      }
+      place(d.id, clamp((left - board.left) / board.width, 0, maxX), clamp((top - board.top) / board.height, 0, maxY));
     };
     const onUp = (e) => finish(e, true);
     const onCancel = (e) => finish(e, false);
 
     const onWheel = (e) => {
-      const tray = trayRef.current;
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        e.stopPropagation();
-        return;
-      }
-      // Vertical wheel over the tray scrolls it sideways until it reaches an end.
-      if (tray && tray.contains(e.target) && tray.scrollWidth > tray.clientWidth) {
-        const atStart = tray.scrollLeft <= 0 && e.deltaY < 0;
-        const atEnd = tray.scrollLeft + tray.clientWidth >= tray.scrollWidth - 1 && e.deltaY > 0;
-        if (!atStart && !atEnd) {
-          e.preventDefault();
-          e.stopPropagation();
-          tray.scrollLeft += e.deltaY;
-        }
-      }
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.stopPropagation();
     };
 
     const opts = { passive: false };
@@ -244,7 +236,7 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep keyboard focus on a tile that moved between the tray and the board.
+  // Keep keyboard focus on a tile that moved in the list (moved tiles render last, on top).
   useEffect(() => {
     const id = focusRef.current;
     if (!id) return;
@@ -252,21 +244,13 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
     rootRef.current?.querySelector(`[data-mp-tile="${CSS.escape(id)}"]`)?.focus();
   }, [magnets]);
 
-  const onTileKey = (e, id, placed) => {
-    if (status === 'loading' || status === 'load-error') return;
+  const onTileKey = (e, id) => {
+    if (status === 'loading' || status === 'load-error' || !layout) return;
     const el = e.currentTarget;
-    if (!placed) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      const { maxX, maxY } = limits(el.offsetWidth, el.offsetHeight);
-      const n = magnets.length;
-      focusRef.current = id;
-      place(id, Math.min(maxX, 0.04 + (n % 5) * 0.19), Math.min(maxY, 0.04 + (Math.floor(n / 5) % 10) * 0.095));
-      return;
-    }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      remove(id);
+      focusRef.current = id;
+      remove(id); // back to its home spot
       return;
     }
     const step = e.shiftKey ? NUDGE_BIG : NUDGE;
@@ -274,15 +258,15 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
     if (!delta) return;
     e.preventDefault();
     const { maxX, maxY } = limits(el.offsetWidth, el.offsetHeight);
-    setMagnets((prev) =>
-      prev.map((m) =>
-        m.id === id ? { id, x: round4(clamp(m.x + delta[0], 0, maxX)), y: round4(clamp(m.y + delta[1], 0, maxY)) } : m,
-      ),
-    );
+    focusRef.current = id;
+    setMagnets((prev) => {
+      const from = prev.find((m) => m.id === id) ?? layout.positions.get(id);
+      const next = { id, x: round4(clamp(from.x + delta[0], 0, maxX)), y: round4(clamp(from.y + delta[1], 0, maxY)) };
+      return prev.some((m) => m.id === id) ? prev.map((m) => (m.id === id ? next : m)) : [...prev, next];
+    });
   };
 
-  const tileEl = (tile, extra) => {
-    const placed = extra.placed;
+  const tileEl = (tile, pos) => {
     const cls = ['mp-tile', tile.suffix && 'mp-tile--suffix', drag?.id === tile.id && 'mp-tile--lifted']
       .filter(Boolean)
       .join(' ');
@@ -294,17 +278,19 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
         'data-mp-tile': tile.id,
         tabIndex: 0,
         role: 'button',
-        'aria-label': placed
-          ? `${tile.text}, on the board. Arrow keys move it, Delete returns it to the tray.`
-          : `${tile.text}. Press Enter to put it on the board.`,
-        onKeyDown: (e) => onTileKey(e, tile.id, placed),
-        style: { '--mp-tilt': `${tileTilt(tile.id)}deg`, ...extra.style },
+        'aria-label': `${tile.text}. Arrow keys move it, Delete puts it back.`,
+        onKeyDown: (e) => onTileKey(e, tile.id),
+        style: {
+          '--mp-tilt': `${tileTilt(tile.id)}deg`,
+          left: `${(pos?.x ?? 0) * 100}%`,
+          top: `${(pos?.y ?? 0) * 100}%`,
+        },
       },
       tile.text,
     );
   };
 
-  const placedIds = new Set(magnets.map((m) => m.id));
+  const movedIds = new Set(magnets.map((m) => m.id));
   const dirty = !!base && !sameMagnets(magnets, base.magnets);
   const busy = status === 'loading' || status === 'load-error' || status === 'saving';
 
@@ -323,17 +309,23 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
   else if (status === 'saved') statusContent = 'Saved';
 
   const dragTile = drag && tileById.get(drag.id);
+  // One list so a tile keeps its DOM node when it moves: unmoved words first, moved ones on top.
+  const boardTiles = [
+    ...tiles.filter((t) => !movedIds.has(t.id)).map((t) => tileEl(t, layout?.positions.get(t.id))),
+    ...magnets.map((m) => tileById.get(m.id) && tileEl(tileById.get(m.id), m)),
+  ];
 
   return h(
     'div',
-    { ref: rootRef, className: ['mp', drag && 'mp--dragging', className].filter(Boolean).join(' '), style },
+    {
+      ref: rootRef,
+      className: ['mp', drag && 'mp--dragging', !layout && 'mp--measuring', className].filter(Boolean).join(' '),
+      style: { '--mp-fit': layout?.scale ?? 1, ...style },
+    },
     h(
       'div',
-      { ref: boardRef, className: 'mp-board', role: 'group', 'aria-label': 'Poem board', 'aria-busy': status === 'loading' },
-      magnets.map((m) => {
-        const tile = tileById.get(m.id);
-        return tile && tileEl(tile, { placed: true, style: { left: `${m.x * 100}%`, top: `${m.y * 100}%` } });
-      }),
+      { ref: boardRef, className: 'mp-board', role: 'group', 'aria-label': 'Poem board', 'aria-busy': status === 'loading' || !layout },
+      boardTiles,
     ),
     h(
       'div',
@@ -341,11 +333,6 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
       h('button', { type: 'button', className: 'mp-button mp-button--primary', onClick: doSave, disabled: busy || !dirty }, 'Save'),
       h('button', { type: 'button', className: 'mp-button', onClick: undo, disabled: busy || !dirty }, 'Undo changes'),
       h('span', { className: 'mp-status', role: 'status', 'aria-live': 'polite' }, statusContent),
-    ),
-    h(
-      'div',
-      { ref: trayRef, className: 'mp-tray', role: 'group', 'aria-label': 'Word tray' },
-      sortedTiles.filter((t) => !placedIds.has(t.id)).map((t) => tileEl(t, { placed: false })),
     ),
     dragTile &&
       h(
