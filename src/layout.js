@@ -23,16 +23,20 @@ const GAP_Y = 0.01; // minimum gap between rows (fraction of board height)
 const FILL = 0.78; // rows of words may take up at most this share of the board height, leaving room to work
 
 /**
- * Scatter tiles across the whole board in a fixed, fridge-like arrangement.
+ * Lay tiles out in rows across the whole board, like magnets on a fridge.
  *
  * sizes: Map id → { w, h } as fractions of the board width / height at scale 1.
  * Returns { scale, positions: Map id → { x, y } } where scale (≤ 1) is how much the tiles must
- * shrink so they all fit. The order is shuffled by id hash, so it is the same on every load and
- * doesn't depend on the order of the word list.
+ * shrink so they all fit. Tiles appear in the Map's order (the word list's order), reading left to
+ * right, top to bottom. With { shuffle: true } they are mixed by id hash instead: the same on
+ * every load, and independent of the list's order.
  */
-export function homeLayout(sizes) {
-  const key = new Map([...sizes.keys()].map((id) => [id, mix(hashString(id))]));
-  const ids = [...sizes.keys()].sort((a, b) => key.get(a) - key.get(b) || (a < b ? -1 : 1));
+export function homeLayout(sizes, { shuffle = false } = {}) {
+  let ids = [...sizes.keys()];
+  if (shuffle) {
+    const key = new Map(ids.map((id) => [id, mix(hashString(id))]));
+    ids = ids.sort((a, b) => key.get(a) - key.get(b) || (a < b ? -1 : 1));
+  }
   const usableW = 1 - 2 * MARGIN;
   const usableH = 1 - 2 * MARGIN;
 

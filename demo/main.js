@@ -38,7 +38,7 @@ function Demo() {
   return createElement(
     'div',
     null,
-    createElement(MagneticPoem, { ref: poem, words, endpoint: '/api/poem', onStatusChange: setInfo }),
+    createElement(MagneticPoem, { ref: poem, words, shuffle: new URLSearchParams(location.search).has('shuffle'), endpoint: '/api/poem', onStatusChange: setInfo }),
     createElement(
       'div',
       { className: 'demo-controls' },

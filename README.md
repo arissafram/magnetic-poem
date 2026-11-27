@@ -46,7 +46,8 @@ receives `{ status, dirty, canSave }`. `status` is one of `loading`, `load-error
 
 Props:
 
-- `words`: the word list (default: the package's own `defaultWords`).
+- `words`: the word list (default: the package's own `defaultWords`), shown in this order.
+- `shuffle`: mix the words up instead of keeping the list order (default `false`).
 - `endpoint`: a URL that answers `GET` and `PUT` (the contract is below).
 - Or, instead of `endpoint`, your own `load()` → `Promise<PoemState>` and
   `save({ baseVersion, magnets })` → `Promise<{ ok: true, state } | { ok: false, current }>`.
@@ -54,8 +55,9 @@ Props:
 - `className`, `style`.
 
 Every word lives in one 4:3 area with no visible container, scattered like magnets on a fridge.
-The only control is **Save**; status text appears only while saving, on errors, and on a conflict. Each word has a fixed home
-spot (worked out from the word list, the same on every load); the saved poem records only the
+The only control is **Save**; status text appears only while saving, on errors, and on a conflict. Words start in the order
+they are listed, reading left to right and top to bottom; pass `shuffle` to mix them up instead
+(a fixed mix, the same on every load). Each word's starting spot is its home; the saved poem records only the
 words that were moved away from home. Drag a word anywhere on the board to move it. Tiles are
 focusable: arrow keys nudge a word (Shift for bigger steps) and Delete sends it back home. Words
 shrink as needed so the whole list fits. Pointer and sideways-wheel events don't reach the
@@ -130,7 +132,8 @@ const words = [
 ];
 ```
 
-Each copy gets the id `<text>-<n>` (`bird-1`, `bird-2`, `bird-3`), so reordering the list doesn't
+A word can also be listed again instead of using `count` (`['the', 'sky', 'the']`), which keeps it
+in place in the reading order. Each copy gets the id `<text>-<n>` (`bird-1`, `bird-2`, `bird-3`), so reordering the list doesn't
 break saved poems. `s es ed d ing ly er r y e` are suffix tiles unless `suffix: false`. Case is
 kept as written. `normalizeWords(words)` returns the tiles; `defaultWords` is an original
 general-purpose list of about 170 words plus suffixes.

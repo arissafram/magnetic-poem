@@ -4,8 +4,10 @@ import type { WordInput, PoemState, SaveRequest, SaveResult } from './words';
 export * from './words';
 
 export interface MagneticPoemProps {
-  /** The word list (default: defaultWords). */
+  /** The word list (default: defaultWords). Words appear in this order unless shuffle is set. */
   words?: WordInput[];
+  /** Mix the words up instead (a fixed order, the same on every load). Default false. */
+  shuffle?: boolean;
   /** URL that answers GET and PUT (see the README for the contract). Use this or load/save. */
   endpoint?: string;
   /** Instead of endpoint: load the poem. */

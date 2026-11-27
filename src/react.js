@@ -43,7 +43,7 @@ function endpointApi(endpoint) {
  * the ref's save() / loadLatest() and following onStatusChange.
  */
 export const MagneticPoem = forwardRef(function MagneticPoem(
-  { words = defaultWords, endpoint, load, save, onStatusChange, className, style },
+  { words = defaultWords, shuffle = false, endpoint, load, save, onStatusChange, className, style },
   ref,
 ) {
   const tiles = useMemo(() => normalizeWords(words), [words]);
@@ -160,12 +160,14 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
       if (!W || !H) return;
       const current = latest.current.layout?.scale ?? 1;
       const sizes = new Map();
-      for (const el of board.querySelectorAll('[data-mp-tile]')) {
-        sizes.set(el.dataset.mpTile, { w: el.offsetWidth / W / current, h: el.offsetHeight / H / current });
+      const els = new Map([...board.querySelectorAll('[data-mp-tile]')].map((el) => [el.dataset.mpTile, el]));
+      for (const t of tiles) {
+        const el = els.get(t.id);
+        if (!el) return;
+        sizes.set(t.id, { w: el.offsetWidth / W / current, h: el.offsetHeight / H / current });
       }
-      if (sizes.size !== tiles.length) return;
       done = true;
-      setLayout(homeLayout(sizes));
+      setLayout(homeLayout(sizes, { shuffle }));
     };
     measure();
     const ro = new ResizeObserver(() => { if (!done) measure(); });
@@ -173,7 +175,7 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
     let cancelled = false;
     document.fonts?.ready.then(() => { if (!cancelled) measure(); });
     return () => { cancelled = true; ro.disconnect(); };
-  }, [tiles]);
+  }, [tiles, shuffle]);
 
   // Pointer dragging and event isolation, with native listeners so the component can stop events
   // from reaching the host (e.g. a swipeable carousel) without hiding them from React.

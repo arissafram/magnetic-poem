@@ -18,10 +18,20 @@ test('every tile gets a home inside the board', () => {
   }
 });
 
-test('layout does not depend on list order', () => {
+test('tiles appear in list order: left to right, then down', () => {
   const tiles = normalizeWords(defaultWords);
-  const a = homeLayout(sizes(tiles));
-  const b = homeLayout(sizes([...tiles].reverse()));
+  const { positions } = homeLayout(sizes(tiles));
+  const p = tiles.map((t) => positions.get(t.id));
+  for (let i = 1; i < p.length; i++) {
+    const sameRow = Math.abs(p[i].y - p[i - 1].y) < 0.02;
+    assert.ok(sameRow ? p[i].x > p[i - 1].x : p[i].y > p[i - 1].y, `tile ${i} follows tile ${i - 1}`);
+  }
+});
+
+test('shuffled layout does not depend on list order', () => {
+  const tiles = normalizeWords(defaultWords);
+  const a = homeLayout(sizes(tiles), { shuffle: true });
+  const b = homeLayout(sizes([...tiles].reverse()), { shuffle: true });
   assert.deepEqual([...a.positions].sort(), [...b.positions].sort());
 });
 
