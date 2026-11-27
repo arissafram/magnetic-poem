@@ -8,6 +8,16 @@ export interface MagneticPoemProps {
   words?: WordInput[];
   /** Mix the words up instead (a fixed order, the same on every load). Default false. */
   shuffle?: boolean;
+  /** Magnet size multiplier: 1 is the default, 1.5 half as big again, 0.75 smaller. Words still shrink if needed to fit. */
+  magnetSize?: number;
+  /** Magnet background colour (any CSS colour). Sets --mp-tile-bg. */
+  magnetColor?: string;
+  /** Word colour. Sets --mp-tile-fg. */
+  textColor?: string;
+  /** Word font (a CSS font-family). Sets --mp-tile-font. */
+  fontFamily?: string;
+  /** Colour behind the words (default transparent). Sets --mp-board-bg. */
+  boardColor?: string;
   /** URL that answers GET and PUT (see the README for the contract). Use this or load/save. */
   endpoint?: string;
   /** Instead of endpoint: load the poem. */

@@ -27,7 +27,7 @@
 .mp-tile {
   box-sizing: border-box;
   font-family: var(--mp-tile-font);
-  font-size: calc(var(--mp-tile-size) * var(--mp-fit, 1));
+  font-size: calc(var(--mp-tile-size) * var(--mp-size, 1) * var(--mp-fit, 1));
   line-height: 1.2;
   color: var(--mp-tile-fg);
   white-space: nowrap;

@@ -5,7 +5,12 @@ import { normalizeWords, defaultWords, cleanMagnets, SUFFIXES, boardTiles, fille
 test('ids are <text>-<n> per copy', () => {
   const tiles = normalizeWords([{ text: 'bird', count: 3 }, 'I', 'sky']);
   assert.deepEqual(tiles.map((t) => t.id), ['bird-1', 'bird-2', 'bird-3', 'I-1', 'sky-1']);
-  assert.equal(tiles[3].text, 'I'); // case kept
+  assert.equal(tiles[3].text, 'I'); // I stays capital
+});
+
+test('words are lowercased, except I', () => {
+  const tiles = normalizeWords(['Neighbors', 'neighbors', 'I', "I'm", 'If', 'NEW']);
+  assert.deepEqual(tiles.map((t) => t.id), ['neighbors-1', 'neighbors-2', 'I-1', "I'm-1", 'if-1', 'new-1']);
 });
 
 test('ids do not depend on list order', () => {

@@ -43,7 +43,21 @@ function endpointApi(endpoint) {
  * the ref's save() / loadLatest() and following onStatusChange.
  */
 export const MagneticPoem = forwardRef(function MagneticPoem(
-  { words = defaultWords, shuffle = false, endpoint, load, save, onStatusChange, className, style },
+  {
+    words = defaultWords,
+    shuffle = false,
+    magnetSize = 1,
+    magnetColor,
+    textColor,
+    fontFamily,
+    boardColor,
+    endpoint,
+    load,
+    save,
+    onStatusChange,
+    className,
+    style,
+  },
   ref,
 ) {
   const tiles = useMemo(() => boardTiles(words), [words]);
@@ -173,9 +187,16 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
     const ro = new ResizeObserver(() => { if (!done) measure(); });
     ro.observe(board);
     let cancelled = false;
-    document.fonts?.ready.then(() => { if (!cancelled) measure(); });
-    return () => { cancelled = true; ro.disconnect(); };
-  }, [tiles, shuffle]);
+    const fonts = document.fonts;
+    const onFonts = () => { if (!cancelled) measure(); };
+    fonts?.ready.then(onFonts);
+    fonts?.addEventListener?.('loadingdone', onFonts);
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+      fonts?.removeEventListener?.('loadingdone', onFonts);
+    };
+  }, [tiles, shuffle, magnetSize, fontFamily]);
 
   // Pointer dragging and event isolation, with native listeners so the component can stop events
   // from reaching the host (e.g. a swipeable carousel) without hiding them from React.
@@ -336,7 +357,15 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
     {
       ref: rootRef,
       className: ['mp', drag && 'mp--dragging', !layout && 'mp--measuring', className].filter(Boolean).join(' '),
-      style: { '--mp-fit': layout?.scale ?? 1, ...style },
+      style: {
+        '--mp-fit': layout?.scale ?? 1,
+        '--mp-size': magnetSize,
+        ...(magnetColor && { '--mp-tile-bg': magnetColor }),
+        ...(textColor && { '--mp-tile-fg': textColor }),
+        ...(fontFamily && { '--mp-tile-font': fontFamily }),
+        ...(boardColor && { '--mp-board-bg': boardColor }),
+        ...style,
+      },
     },
     h(
       'div',

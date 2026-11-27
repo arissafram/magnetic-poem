@@ -32,6 +32,7 @@ export type SaveResult = { ok: true; state: PoemState } | { ok: false; current: 
 
 /** Texts that default to suffix tiles. */
 export const SUFFIXES: string[];
+/** Words are lowercased except I (and I'm, I'd, I'll, I've). */
 export function normalizeWords(words: WordInput[]): Tile[];
 export const defaultWords: WordInput[];
 /** Connecting words always added after the host's list: a, is, are, was, of, to, with, I, we, s. */

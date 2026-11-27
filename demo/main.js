@@ -29,6 +29,9 @@ window.demoOtherVisitorSaves = async () => {
 function Demo() {
   const poem = useRef(null);
   const [info, setInfo] = useState({ status: 'loading', canSave: false });
+  const [look, setLook] = useState({ magnetSize: 1, magnetColor: '#ffffff', textColor: '#111111', fontFamily: '', boardColor: '' });
+  const set = (k) => (e) => setLook((l) => ({ ...l, [k]: k === 'magnetSize' ? Number(e.target.value) : e.target.value }));
+  const field = (label, input) => createElement('label', null, label, ' ', input);
   const message = {
     loading: 'Loading…',
     'load-error': 'Couldn’t load the poem.',
@@ -38,7 +41,38 @@ function Demo() {
   return createElement(
     'div',
     null,
-    createElement(MagneticPoem, { ref: poem, words, shuffle: !new URLSearchParams(location.search).has('ordered'), endpoint: '/api/poem', onStatusChange: setInfo }),
+    createElement(
+      'div',
+      { className: 'demo-look' },
+      field('Size', createElement('input', { type: 'range', min: 0.5, max: 2, step: 0.1, value: look.magnetSize, onChange: set('magnetSize') })),
+      field('Magnet', createElement('input', { type: 'color', value: look.magnetColor, onChange: set('magnetColor') })),
+      field('Text', createElement('input', { type: 'color', value: look.textColor, onChange: set('textColor') })),
+      field('Board', createElement('input', { type: 'color', value: look.boardColor || '#faf9f6', onChange: set('boardColor') })),
+      field(
+        'Font',
+        createElement(
+          'select',
+          { value: look.fontFamily, onChange: set('fontFamily') },
+          createElement('option', { value: '' }, 'default serif'),
+          createElement('option', { value: 'Georgia, serif' }, 'Georgia'),
+          createElement('option', { value: "'Courier New', monospace" }, 'Courier New'),
+          createElement('option', { value: 'system-ui, sans-serif' }, 'system sans'),
+          createElement('option', { value: "'Comic Sans MS', cursive" }, 'Comic Sans'),
+        ),
+      ),
+    ),
+    createElement(MagneticPoem, {
+      ref: poem,
+      words,
+      shuffle: !new URLSearchParams(location.search).has('ordered'),
+      endpoint: '/api/poem',
+      onStatusChange: setInfo,
+      magnetSize: look.magnetSize,
+      magnetColor: look.magnetColor,
+      textColor: look.textColor,
+      fontFamily: look.fontFamily || undefined,
+      boardColor: look.boardColor || undefined,
+    }),
     createElement(
       'div',
       { className: 'demo-controls' },

@@ -48,6 +48,10 @@ Props:
 
 - `words`: the word list (default: the package's own `defaultWords`), shown in this order.
 - `shuffle`: mix the words up instead of keeping the list order (default `false`).
+- `magnetSize`: a multiplier for the magnets, `1` by default (`1.5` bigger, `0.75` smaller).
+  Words still shrink if needed so the whole list fits.
+- `magnetColor`, `textColor`, `fontFamily`, `boardColor`: any CSS colour / font-family. They set
+  the matching custom properties below, so CSS theming works too.
 - `endpoint`: a URL that answers `GET` and `PUT` (the contract is below).
 - Or, instead of `endpoint`, your own `load()` → `Promise<PoemState>` and
   `save({ baseVersion, magnets })` → `Promise<{ ok: true, state } | { ok: false, current }>`.
@@ -139,8 +143,8 @@ of words can be joined into sentences: `a is are was of to with I we s` (exporte
 your list is just another copy of it.
 
 Each copy gets the id `<text>-<n>` (`bird-1`, `bird-2`, `bird-3`), so reordering the list doesn't
-break saved poems. `s es ed d ing ly er r y e` are suffix tiles unless `suffix: false`. Case is
-kept as written. `normalizeWords(words)` returns the tiles; `defaultWords` is an original
+break saved poems. `s es ed d ing ly er r y e` are suffix tiles unless `suffix: false`. Words are
+lowercased, except I (and I'm, I'd, I'll, I've). `normalizeWords(words)` returns the tiles; `defaultWords` is an original
 general-purpose list of about 170 words plus suffixes.
 
 ## Develop

@@ -16,7 +16,7 @@ export function normalizeWords(words) {
     const isString = typeof entry === 'string';
     const text = isString ? entry : entry?.text;
     if (typeof text !== 'string' || text.trim() === '') throw new TypeError(`invalid word entry: ${JSON.stringify(entry)}`);
-    const word = text.trim();
+    const word = lowerCase(text.trim());
     const count = isString || entry.count == null ? 1 : entry.count;
     if (!Number.isInteger(count) || count < 1) throw new TypeError(`invalid count for "${word}": ${count}`);
     const suffix = !isString && typeof entry.suffix === 'boolean' ? entry.suffix : SUFFIXES.includes(word);
@@ -38,6 +38,9 @@ export const fillerWords = ['a', 'is', 'are', 'was', 'of', 'to', 'with', 'I', 'w
 
 /** The tiles on the board: the host's words followed by the filler words. */
 export const boardTiles = (words) => normalizeWords([...words, ...fillerWords]);
+
+/** Lowercase a word, except the pronoun I (and I'm, I'd, I'll, I've). */
+export const lowerCase = (word) => (/^I($|['’])/.test(word) ? 'I' + word.slice(1).toLowerCase() : word.toLowerCase());
 
 /** An empty poem. */
 export const emptyPoem = () => ({ version: 0, magnets: [] });
