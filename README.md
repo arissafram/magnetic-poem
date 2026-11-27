@@ -1,0 +1,122 @@
+# magnetic-poem
+
+Word magnets you drag around a board to make a poem. The poem is shared: when someone clicks
+**Save**, the next visitor sees it.
+
+The package has two halves: a React component for the page, and a small request handler for the
+server that stores the last saved poem. Saves use optimistic versioning, so if someone else saved
+in between, the save is refused and the person is offered "Load latest".
+
+## Install
+
+```bash
+npm install github:arissafram/magnetic-poem#main
+```
+
+React is an optional peer dependency (only the component needs it). There are no runtime
+dependencies.
+
+## Client
+
+```jsx
+import { MagneticPoem } from 'magnetic-poem';
+import 'magnetic-poem/styles';
+import { words } from './poem-words';
+
+<MagneticPoem words={words} endpoint="/api/poem" />
+```
+
+Props:
+
+- `words`: the word list (default: the package's own `defaultWords`).
+- `endpoint`: a URL that answers `GET` and `PUT` (the contract is below).
+- Or, instead of `endpoint`, your own `load()` → `Promise<PoemState>` and
+  `save({ baseVersion, magnets })` → `Promise<{ ok: true, state } | { ok: false, current }>`.
+- `className`, `style`.
+
+Drag magnets from the tray onto the board; drag them off the board to put them back. Tiles are
+focusable: Enter puts a tray tile on the board, arrow keys nudge a board tile (Shift for bigger
+steps), and Delete returns it to the tray. Pointer and sideways-wheel events don't reach the
+component's parent, so it works inside a swipeable carousel.
+
+### Theming
+
+Override these custom properties on `.mp` or an ancestor: `--mp-tile-bg`, `--mp-tile-fg`,
+`--mp-tile-edge`, `--mp-tile-shade`, `--mp-tile-font`, `--mp-tile-size` (default `3cqi`, 3% of
+the component's width, so a poem looks the same at any size), `--mp-board-bg`,
+`--mp-board-border`, `--mp-tray-bg`, `--mp-tray-height`, `--mp-ui-font`, `--mp-ui-fg`,
+`--mp-ui-muted`, `--mp-accent`, `--mp-accent-fg`, `--mp-focus`, `--mp-radius`.
+
+## Server
+
+`magnetic-poem/server` never imports React, so a Lambda bundle stays small. It uses the standard
+`Request` and `Response` (Node 18+).
+
+```js
+import { handlePoemRequest, memoryStorage, toLambdaHandler } from 'magnetic-poem/server';
+import { words } from './poem-words';
+
+const storage = memoryStorage(); // or your own PoemStorage, e.g. DynamoDB
+export const handler = toLambdaHandler((request) =>
+  handlePoemRequest(request, { words, storage, allowedOrigins: ['https://example.com'] }),
+);
+```
+
+A storage is two functions:
+
+```ts
+interface PoemStorage {
+  get(): Promise<PoemState | null>;
+  // Write only if the stored version (0 when empty) still equals expectedVersion.
+  put(state: PoemState, expectedVersion: number): Promise<boolean>;
+}
+```
+
+With DynamoDB, `put` is a conditional write: `attribute_not_exists(pk)` when `expectedVersion`
+is 0, otherwise `version = :expected`; return `false` on `ConditionalCheckFailedException`.
+
+`toLambdaHandler` takes a Lambda function URL event (payload format 2.0) and returns
+`{ statusCode, headers, body }`. CORS headers are only added for `allowedOrigins`; leave it out if
+the function URL's own CORS settings handle it.
+
+### HTTP contract
+
+State: `{ version: number, magnets: [{ id, x, y }] }`. `x` and `y` are the tile's top-left corner
+as a fraction (0–1) of the board's width and height. Later magnets sit on top.
+
+| Request | Response |
+| --- | --- |
+| `GET` | `200` state; `{ "version": 0, "magnets": [] }` when nothing is stored |
+| `PUT { baseVersion, magnets }` | `200` new state with `version = baseVersion + 1` |
+| | `409 { "current": state }` if `baseVersion` is stale |
+| | `400 { "error": "…" }` if invalid |
+| `OPTIONS` | `204` CORS preflight |
+| anything else | `405` |
+
+A `PUT` is invalid unless the body is at most 32 KB of JSON, every id is in the word list, no id
+appears twice, and every `x` and `y` is a finite number from 0 to 1. Magnets whose words have been
+removed from the list are dropped silently when a poem is loaded.
+
+## Words
+
+```js
+const words = [
+  { text: 'bird', count: 3 },  // three copies
+  'sky',                       // one copy
+  { text: 'ish', suffix: true }, // tighter padding, sits flush after a word
+];
+```
+
+Each copy gets the id `<text>-<n>` (`bird-1`, `bird-2`, `bird-3`), so reordering the list doesn't
+break saved poems. `s es ed d ing ly er r y e` are suffix tiles unless `suffix: false`. Case is
+kept as written. `normalizeWords(words)` returns the tiles; `defaultWords` is an original
+general-purpose list of about 170 words plus suffixes.
+
+## Develop
+
+```bash
+npm install
+npm run dev      # demo page with an in-memory server and a "another visitor saves" button
+npm test
+npm run build    # dist/index.js, dist/server.js, dist/magnetic-poem.css
+```

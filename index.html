@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>magnetic-poem demo</title>
+<style>
+  body { margin: 0; padding: 24px 16px; background: #faf9f6; font-family: system-ui, sans-serif; color: #222; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #555; font-size: 14px; }
+  .demo-tools { margin-top: 24px; padding-top: 12px; border-top: 1px dashed #ccc; font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .demo-tools button { font: inherit; }
+  .demo-tools code { background: #eee; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>magnetic-poem</h1>
+  <p>Local demo. <code>/api/poem</code> is a fake fetch backed by <code>handlePoemRequest</code> and <code>memoryStorage</code>.</p>
+  <div id="app"></div>
+  <div class="demo-tools">
+    <button id="other" type="button">Simulate another visitor saving</button>
+    <span id="stored"></span>
+  </div>
+</main>
+<script type="module" src="/demo/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{
+  "name": "magnetic-poem",
+  "version": "1.0.0",
+  "description": "A shared word-magnet poem board: a React component plus a tiny server handler that saves the last poem.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./types/server.d.ts",
+      "import": "./dist/server.js",
+      "default": "./dist/server.js"
+    },
+    "./styles": {
+      "types": "./types/styles.d.ts",
+      "default": "./dist/magnetic-poem.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "types"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "test": "node --test",
+    "prepare": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "vite": "^7.0.5"
+  },
+  "keywords": [
+    "poem",
+    "word-magnets",
+    "fridge-poetry",
+    "react",
+    "embed"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arissafram/magnetic-poem.git"
+  },
+  "homepage": "https://github.com/arissafram/magnetic-poem#readme",
+  "bugs": "https://github.com/arissafram/magnetic-poem/issues"
+}
