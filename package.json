@@ -34,7 +34,8 @@
     "build": "vite build",
     "dev": "vite",
     "test": "node --test",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "build:demo": "vite build --config vite.demo.config.js"
   },
   "peerDependencies": {
     "react": ">=18.0.0"

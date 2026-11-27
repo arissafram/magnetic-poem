@@ -7,6 +7,8 @@ The package has two halves: a React component for the page, and a small request 
 server that stores the last saved poem. Saves use optimistic versioning, so if someone else saved
 in between, the save is refused and the person is offered "Load latest".
 
+**[Try the demo →](https://arissafram.github.io/magnetic-poem/)**
+
 ## Install
 
 ```bash
@@ -175,7 +177,9 @@ on the board.
 
 ```bash
 npm install
-npm run dev      # demo page with an in-memory server; run demoOtherVisitorSaves() in the console to see a conflict
+npm run dev      # demo page; the server runs in the browser, saves go to localStorage.
+                 # Run demoOtherVisitorSaves() in the console to see a conflict.
+npm run build:demo  # the demo as a static site in demo-dist/ (published to GitHub Pages from main)
 npm test
 npm run build    # dist/index.js, dist/server.js, dist/magnetic-poem.css
 ```

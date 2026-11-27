@@ -1,11 +1,44 @@
-// Dev page: the component talks to a fake /api/poem that runs the real server handler in memory.
+// Demo page (npm run dev, and the GitHub Pages build): the component talks to a fake /api/poem
+// that runs the real server handler in the browser. The "stored" poem lives in this browser's
+// localStorage, so a saved poem survives a reload (falling back to memory if storage is blocked).
 import { StrictMode, createElement, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MagneticPoem, normalizeWords, shuffle } from '../src/index.js';
+// Imported directly too: package.json's "sideEffects" lets a production build skip
+// src/index.js's own CSS import, so the Pages build would come out unstyled.
+import '../src/style.css';
 import { handlePoemRequest, memoryStorage } from '../src/server.js';
 import { words } from './words.js';
 
-const storage = memoryStorage();
+const STORAGE_KEY = 'magnetic-poem-demo';
+const browserStorage = () => {
+  const fallback = memoryStorage();
+  const read = () => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY));
+    } catch {
+      return undefined; // blocked
+    }
+  };
+  return {
+    async get() {
+      const s = read();
+      return s === undefined ? fallback.get() : s;
+    },
+    async put(state, expectedVersion) {
+      const s = read();
+      if (s === undefined) return fallback.put(state, expectedVersion);
+      if ((s?.version ?? 0) !== expectedVersion) return false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch {
+        return fallback.put(state, expectedVersion);
+      }
+    },
+  };
+};
+const storage = browserStorage();
 
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {

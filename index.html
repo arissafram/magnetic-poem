@@ -13,13 +13,14 @@
   .demo-controls > button { font: inherit; padding: 6px 14px; border-radius: 999px; border: 0; background: #222; color: #fff; cursor: pointer; }
   .demo-controls > button:disabled { opacity: 0.4; cursor: default; }
   .demo-look { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; font-size: 13px; color: #555; }
+  p a { color: inherit; }
   .link { font: inherit; padding: 0; border: 0; background: none; color: #222; text-decoration: underline; cursor: pointer; }
 </style>
 </head>
 <body>
 <main>
   <h1>magnetic-poem</h1>
-  <p>Local demo. <code>/api/poem</code> is a fake fetch backed by <code>handlePoemRequest</code> and <code>memoryStorage</code>.</p>
+  <p>Drag the words to make a poem, then Save. Here the "server" is the real <code>handlePoemRequest</code> running in your browser, and saved poems are kept in this browser only. <a href="https://github.com/arissafram/magnetic-poem">GitHub</a></p>
   <div id="app"></div>
 </main>
 <script type="module" src="/demo/main.js"></script>
