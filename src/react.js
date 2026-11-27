@@ -111,12 +111,6 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
     }
   };
 
-  const undo = () => {
-    if (!base) return;
-    setMagnets(base.magnets);
-    if (status === 'save-error') setStatus('idle');
-  };
-
   // Largest x / y a tile can have and still fit on the board.
   const limits = (w, hgt) => {
     const board = boardRef.current.getBoundingClientRect();
@@ -305,8 +299,6 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
     ];
   else if (status === 'saving') statusContent = 'Saving…';
   else if (status === 'save-error' && dirty) statusContent = 'Couldn’t save. Try again.';
-  else if (dirty) statusContent = 'Unsaved changes';
-  else if (status === 'saved') statusContent = 'Saved';
 
   const dragTile = drag && tileById.get(drag.id);
   // One list so a tile keeps its DOM node when it moves: unmoved words first, moved ones on top.
@@ -331,7 +323,6 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
       'div',
       { className: 'mp-controls' },
       h('button', { type: 'button', className: 'mp-button mp-button--primary', onClick: doSave, disabled: busy || !dirty }, 'Save'),
-      h('button', { type: 'button', className: 'mp-button', onClick: undo, disabled: busy || !dirty }, 'Undo changes'),
       h('span', { className: 'mp-status', role: 'status', 'aria-live': 'polite' }, statusContent),
     ),
     dragTile &&

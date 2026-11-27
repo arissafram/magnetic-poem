@@ -34,7 +34,8 @@ Props:
   `save({ baseVersion, magnets })` → `Promise<{ ok: true, state } | { ok: false, current }>`.
 - `className`, `style`.
 
-Every word lives on the one board, scattered like magnets on a fridge. Each word has a fixed home
+Every word lives in one 4:3 area with no visible container, scattered like magnets on a fridge.
+The only control is **Save**; status text appears only while saving, on errors, and on a conflict. Each word has a fixed home
 spot (worked out from the word list, the same on every load); the saved poem records only the
 words that were moved away from home. Drag a word anywhere on the board to move it. Tiles are
 focusable: arrow keys nudge a word (Shift for bigger steps) and Delete sends it back home. Words
@@ -46,7 +47,8 @@ component's parent, so it works inside a swipeable carousel.
 Override these custom properties on `.mp` or an ancestor: `--mp-tile-bg`, `--mp-tile-fg`,
 `--mp-tile-font`, `--mp-tile-size` (default `3cqi`, 3% of
 the component's width, so a poem looks the same at any size; the largest size, tiles shrink below
-it to fit the list), `--mp-board-bg`, `--mp-board-border`, `--mp-ui-font`, `--mp-ui-fg`,
+it to fit the list), `--mp-board-bg` and `--mp-board-border` (both transparent by default, so the
+words sit right on the page; set them to show a board), `--mp-ui-font`, `--mp-ui-fg`,
 `--mp-ui-muted`, `--mp-accent`, `--mp-accent-fg`, `--mp-focus`, `--mp-radius`.
 
 ## Server
