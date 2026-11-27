@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement } from 'react';
+import type { CSSProperties, ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { WordInput, PoemState, SaveRequest, SaveResult } from './words';
 
 export * from './words';
@@ -12,11 +12,34 @@ export interface MagneticPoemProps {
   load?: () => Promise<PoemState>;
   /** Instead of endpoint: save the poem. */
   save?: (next: SaveRequest) => Promise<SaveResult>;
+  /** Called whenever the save state changes; use it to draw your own Save button and messages. */
+  onStatusChange?: (info: MagneticPoemStatusInfo) => void;
   className?: string;
   style?: CSSProperties;
 }
 
-export function MagneticPoem(props: MagneticPoemProps): ReactElement;
+export type MagneticPoemStatus = 'loading' | 'load-error' | 'idle' | 'saving' | 'saved' | 'save-error' | 'conflict';
+
+export interface MagneticPoemStatusInfo {
+  status: MagneticPoemStatus;
+  /** The poem differs from the last loaded or saved one. */
+  dirty: boolean;
+  /** dirty and not loading or saving: enable your Save button. */
+  canSave: boolean;
+}
+
+export type SaveOutcome = 'saved' | 'conflict' | 'error' | 'unchanged' | 'busy';
+
+/** The ref handle. The component draws no buttons; the host calls these. */
+export interface MagneticPoemHandle {
+  save(): Promise<SaveOutcome>;
+  /** After a conflict, show the newer poem (discarding this visitor's moves); otherwise fetch it again. */
+  loadLatest(): void | Promise<void>;
+  /** Fetch the stored poem again. */
+  reload(): Promise<void>;
+}
+
+export const MagneticPoem: ForwardRefExoticComponent<MagneticPoemProps & RefAttributes<MagneticPoemHandle>>;
 export default MagneticPoem;
 
 /** The fixed tilt in degrees (−3 to 3) for a tile id. */

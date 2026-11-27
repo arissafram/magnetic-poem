@@ -23,8 +23,26 @@ import { MagneticPoem } from 'magnetic-poem';
 import 'magnetic-poem/styles';
 import { words } from './poem-words';
 
-<MagneticPoem words={words} endpoint="/api/poem" />
+function Poem() {
+  const poem = useRef(null);
+  const [info, setInfo] = useState({ status: 'loading', canSave: false });
+  return (
+    <>
+      <MagneticPoem ref={poem} words={words} endpoint="/api/poem" onStatusChange={setInfo} />
+      <button disabled={!info.canSave} onClick={() => poem.current.save()}>Save</button>
+      {info.status === 'conflict' && (
+        <p>Someone saved a new poem — <button onClick={() => poem.current.loadLatest()}>Load latest</button></p>
+      )}
+    </>
+  );
+}
 ```
+
+The component draws only the words. Saving is built in, but the Save button and any messages
+are yours: call the ref's `save()` (resolves to `'saved' | 'conflict' | 'error' | 'unchanged' |
+'busy'`), `loadLatest()` after a conflict, or `reload()`, and follow `onStatusChange`, which
+receives `{ status, dirty, canSave }`. `status` is one of `loading`, `load-error`, `idle`,
+`saving`, `saved`, `save-error`, `conflict`.
 
 Props:
 
@@ -32,6 +50,7 @@ Props:
 - `endpoint`: a URL that answers `GET` and `PUT` (the contract is below).
 - Or, instead of `endpoint`, your own `load()` → `Promise<PoemState>` and
   `save({ baseVersion, magnets })` → `Promise<{ ok: true, state } | { ok: false, current }>`.
+- `onStatusChange(info)`: see above.
 - `className`, `style`.
 
 Every word lives in one 4:3 area with no visible container, scattered like magnets on a fridge.
@@ -48,8 +67,7 @@ Override these custom properties on `.mp` or an ancestor: `--mp-tile-bg`, `--mp-
 `--mp-tile-font`, `--mp-tile-size` (default `3cqi`, 3% of
 the component's width, so a poem looks the same at any size; the largest size, tiles shrink below
 it to fit the list), `--mp-board-bg` and `--mp-board-border` (both transparent by default, so the
-words sit right on the page; set them to show a board), `--mp-ui-font`, `--mp-ui-fg`,
-`--mp-ui-muted`, `--mp-accent`, `--mp-accent-fg`, `--mp-focus`, `--mp-radius`.
+words sit right on the page; set them to show a board), `--mp-focus`, `--mp-radius`.
 
 ## Server
 

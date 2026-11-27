@@ -7,21 +7,11 @@
                           Tiles shrink below this (--mp-fit, set by the component) so every word fits. */
   --mp-board-bg: transparent; /* no visible board by default: words sit right on the page */
   --mp-board-border: transparent;
-  --mp-ui-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mp-ui-fg: #222;
-  --mp-ui-muted: #666;
-  --mp-accent: #222;
-  --mp-accent-fg: #fff;
   --mp-focus: #2b6cdf;
   --mp-radius: 10px;
 
   container-type: inline-size;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-family: var(--mp-ui-font);
-  color: var(--mp-ui-fg);
 }
 
 .mp-board {
@@ -85,52 +75,4 @@
 .mp--dragging,
 .mp--dragging * {
   cursor: grabbing;
-}
-
-.mp-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  font-size: 14px;
-}
-
-.mp-button {
-  font: inherit;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--mp-accent);
-  background: transparent;
-  color: var(--mp-accent);
-  cursor: pointer;
-}
-
-.mp-button--primary {
-  background: var(--mp-accent);
-  color: var(--mp-accent-fg);
-}
-
-.mp-button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.mp-button:focus-visible,
-.mp-link:focus-visible {
-  outline: 2px solid var(--mp-focus);
-  outline-offset: 2px;
-}
-
-.mp-status {
-  color: var(--mp-ui-muted);
-}
-
-.mp-link {
-  font: inherit;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mp-ui-fg);
-  text-decoration: underline;
-  cursor: pointer;
 }

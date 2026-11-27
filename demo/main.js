@@ -1,5 +1,5 @@
 // Dev page: the component talks to a fake /api/poem that runs the real server handler in memory.
-import { createElement } from 'react';
+import { createElement, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MagneticPoem, normalizeWords } from '../src/index.js';
 import { handlePoemRequest, memoryStorage } from '../src/server.js';
@@ -25,4 +25,29 @@ window.demoOtherVisitorSaves = async () => {
   await storage.put({ version: s.version + 1, magnets: ids.map((id, i) => ({ id, x: 0.3 + i * 0.12, y: 0.5 })) }, s.version);
 };
 
-createRoot(document.getElementById('app')).render(createElement(MagneticPoem, { words, endpoint: '/api/poem' }));
+// The host draws its own Save button and messages; the component does the saving.
+function Demo() {
+  const poem = useRef(null);
+  const [info, setInfo] = useState({ status: 'loading', canSave: false });
+  const message = {
+    loading: 'Loading…',
+    'load-error': 'Couldn’t load the poem.',
+    saving: 'Saving…',
+    'save-error': 'Couldn’t save. Try again.',
+  }[info.status];
+  return createElement(
+    'div',
+    null,
+    createElement(MagneticPoem, { ref: poem, words, endpoint: '/api/poem', onStatusChange: setInfo }),
+    createElement(
+      'div',
+      { className: 'demo-controls' },
+      createElement('button', { type: 'button', disabled: !info.canSave, onClick: () => poem.current.save() }, 'Save'),
+      info.status === 'conflict'
+        ? createElement('span', null, 'Someone saved a new poem — ', createElement('button', { type: 'button', className: 'link', onClick: () => poem.current.loadLatest() }, 'Load latest'))
+        : message && createElement('span', null, message),
+    ),
+  );
+}
+
+createRoot(document.getElementById('app')).render(createElement(Demo));

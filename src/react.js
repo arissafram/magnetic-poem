@@ -1,5 +1,5 @@
 // The <MagneticPoem> React component. Written without JSX so it needs no compile step.
-import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { normalizeWords, cleanMagnets, defaultWords } from './words.js';
 import { homeLayout, hashString } from './layout.js';
 
@@ -38,7 +38,14 @@ function endpointApi(endpoint) {
   };
 }
 
-export function MagneticPoem({ words = defaultWords, endpoint, load, save, className, style }) {
+/**
+ * The board. It has no buttons of its own: the host renders its Save button and messages, calling
+ * the ref's save() / loadLatest() and following onStatusChange.
+ */
+export const MagneticPoem = forwardRef(function MagneticPoem(
+  { words = defaultWords, endpoint, load, save, onStatusChange, className, style },
+  ref,
+) {
   const tiles = useMemo(() => normalizeWords(words), [words]);
   const tileById = useMemo(() => new Map(tiles.map((t) => [t.id, t])), [tiles]);
 
@@ -92,24 +99,45 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
     setMagnets((prev) => cleanMagnets(prev, tileById));
   }, [tileById]);
 
+  // Resolves to 'saved' | 'conflict' | 'error' | 'unchanged' | 'busy'.
   const doSave = async () => {
-    if (!base) return;
+    if (!base || status === 'loading' || status === 'load-error' || status === 'saving') return 'busy';
+    if (sameMagnets(magnets, base.magnets)) return 'unchanged';
     setStatus('saving');
     try {
       const res = await latest.current.api.save({ baseVersion: base.version, magnets });
-      if (!alive.current) return;
+      if (!alive.current) return 'error';
       if (res.ok) {
         setBase(clean(res.state));
         setStatus('saved');
-      } else {
-        setConflict(clean(res.current));
-        setStatus('conflict');
+        return 'saved';
       }
+      setConflict(clean(res.current));
+      setStatus('conflict');
+      return 'conflict';
     } catch (err) {
       console.error('magnetic-poem: save failed', err);
       if (alive.current) setStatus('save-error');
+      return 'error';
     }
   };
+
+  // Replace this visitor's poem with the newer one someone else saved (or fetch it again).
+  const loadLatest = () => {
+    if (conflict) apply(conflict);
+    else return doLoad();
+  };
+  const actions = useRef({});
+  actions.current = { doSave, loadLatest, doLoad };
+  useImperativeHandle(
+    ref,
+    () => ({
+      save: () => actions.current.doSave(),
+      loadLatest: () => actions.current.loadLatest(),
+      reload: () => actions.current.doLoad(),
+    }),
+    [],
+  );
 
   // Largest x / y a tile can have and still fit on the board.
   const limits = (w, hgt) => {
@@ -288,17 +316,11 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
   const dirty = !!base && !sameMagnets(magnets, base.magnets);
   const busy = status === 'loading' || status === 'load-error' || status === 'saving';
 
-  let statusContent = '';
-  if (status === 'loading') statusContent = 'Loading…';
-  else if (status === 'load-error')
-    statusContent = ['Couldn’t load the poem. ', h('button', { key: 'r', type: 'button', className: 'mp-link', onClick: doLoad }, 'Try again')];
-  else if (status === 'conflict')
-    statusContent = [
-      'Someone saved a new poem — ',
-      h('button', { key: 'l', type: 'button', className: 'mp-link', onClick: () => apply(conflict) }, 'Load latest'),
-    ];
-  else if (status === 'saving') statusContent = 'Saving…';
-  else if (status === 'save-error' && dirty) statusContent = 'Couldn’t save. Try again.';
+  const onStatusRef = useRef(onStatusChange);
+  onStatusRef.current = onStatusChange;
+  useEffect(() => {
+    onStatusRef.current?.({ status, dirty, canSave: dirty && !busy });
+  }, [status, dirty, busy]);
 
   const dragTile = drag && tileById.get(drag.id);
   // One list so a tile keeps its DOM node when it moves: unmoved words first, moved ones on top.
@@ -319,12 +341,6 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
       { ref: boardRef, className: 'mp-board', role: 'group', 'aria-label': 'Poem board', 'aria-busy': status === 'loading' || !layout },
       boardTiles,
     ),
-    h(
-      'div',
-      { className: 'mp-controls' },
-      h('button', { type: 'button', className: 'mp-button mp-button--primary', onClick: doSave, disabled: busy || !dirty }, 'Save'),
-      h('span', { className: 'mp-status', role: 'status', 'aria-live': 'polite' }, statusContent),
-    ),
     dragTile &&
       h(
         'div',
@@ -336,6 +352,6 @@ export function MagneticPoem({ words = defaultWords, endpoint, load, save, class
         dragTile.text,
       ),
   );
-}
+});
 
 export default MagneticPoem;
