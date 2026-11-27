@@ -1,5 +1,5 @@
 // Dev page: the component talks to a fake /api/poem that runs the real server handler in memory.
-import { createElement, useRef, useState } from 'react';
+import { StrictMode, createElement, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MagneticPoem, normalizeWords, shuffle } from '../src/index.js';
 import { handlePoemRequest, memoryStorage } from '../src/server.js';
@@ -98,4 +98,5 @@ function Demo() {
   );
 }
 
-createRoot(document.getElementById('app')).render(createElement(Demo));
+// StrictMode on purpose: it mounts, unmounts and remounts in dev, like the site does.
+createRoot(document.getElementById('app')).render(createElement(StrictMode, null, createElement(Demo)));

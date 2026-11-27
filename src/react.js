@@ -90,8 +90,14 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
     setStatus(nextStatus);
   };
 
+  // Set on every mount, not just the first: StrictMode (and fast refresh) unmount and remount.
   const alive = useRef(true);
-  useEffect(() => () => void (alive.current = false), []);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const doLoad = async () => {
     setStatus('loading');
