@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeWords, defaultWords, cleanMagnets, SUFFIXES } from '../src/words.js';
+import { normalizeWords, defaultWords, cleanMagnets, SUFFIXES, boardTiles, fillerWords } from '../src/words.js';
 
 test('ids are <text>-<n> per copy', () => {
   const tiles = normalizeWords([{ text: 'bird', count: 3 }, 'I', 'sky']);
@@ -54,4 +54,12 @@ test('cleanMagnets drops unknown ids and duplicates, clamps positions', () => {
   );
   assert.deepEqual(out, [{ id: 'a-1', x: 0.5, y: 1 }]);
   assert.deepEqual(cleanMagnets(null, ids), []);
+});
+
+test('boardTiles adds the ten filler words after the host list', () => {
+  assert.equal(fillerWords.length, 10);
+  const tiles = boardTiles(['the', 'a']);
+  assert.deepEqual(tiles.slice(0, 2).map((t) => t.id), ['the-1', 'a-1']);
+  assert.equal(tiles.length, 12);
+  assert.ok(tiles.some((t) => t.id === 'a-2'), 'a filler copy of a word the host also has counts up');
 });

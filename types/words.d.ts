@@ -34,3 +34,7 @@ export type SaveResult = { ok: true; state: PoemState } | { ok: false; current: 
 export const SUFFIXES: string[];
 export function normalizeWords(words: WordInput[]): Tile[];
 export const defaultWords: WordInput[];
+/** Connecting words always added after the host's list: a, is, are, was, of, to, with, I, we, s. */
+export const fillerWords: string[];
+/** The tiles on the board: normalizeWords([...words, ...fillerWords]). */
+export function boardTiles(words: WordInput[]): Tile[];

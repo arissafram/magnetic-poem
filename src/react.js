@@ -1,6 +1,6 @@
 // The <MagneticPoem> React component. Written without JSX so it needs no compile step.
 import { createElement as h, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { normalizeWords, cleanMagnets, defaultWords } from './words.js';
+import { boardTiles, cleanMagnets, defaultWords } from './words.js';
 import { homeLayout, hashString } from './layout.js';
 
 const DRAG_THRESHOLD = 4; // px of movement before a press becomes a drag
@@ -46,7 +46,7 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
   { words = defaultWords, shuffle = false, endpoint, load, save, onStatusChange, className, style },
   ref,
 ) {
-  const tiles = useMemo(() => normalizeWords(words), [words]);
+  const tiles = useMemo(() => boardTiles(words), [words]);
   const tileById = useMemo(() => new Map(tiles.map((t) => [t.id, t])), [tiles]);
 
   const [base, setBase] = useState(null); // last loaded or saved PoemState
@@ -326,7 +326,7 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
 
   const dragTile = drag && tileById.get(drag.id);
   // One list so a tile keeps its DOM node when it moves: unmoved words first, moved ones on top.
-  const boardTiles = [
+  const tileEls = [
     ...tiles.filter((t) => !movedIds.has(t.id)).map((t) => tileEl(t, layout?.positions.get(t.id))),
     ...magnets.map((m) => tileById.get(m.id) && tileEl(tileById.get(m.id), m)),
   ];
@@ -341,7 +341,7 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
     h(
       'div',
       { ref: boardRef, className: 'mp-board', role: 'group', 'aria-label': 'Poem board', 'aria-busy': status === 'loading' || !layout },
-      boardTiles,
+      tileEls,
     ),
     dragTile &&
       h(

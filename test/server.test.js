@@ -28,6 +28,14 @@ test('server entry does not import React', async () => {
   assert.equal(typeof normalizeWords, 'function');
 });
 
+test('filler words are always valid magnets', async () => {
+  const { call } = setup();
+  const res = await put(call, 0, [{ id: 'sky-1', x: 0, y: 0 }, { id: 'with-1', x: 0.2, y: 0 }, { id: 'I-1', x: 0.4, y: 0 }]);
+  assert.equal(res.status, 200);
+  const dup = await put(call, 1, [{ id: 'with-2', x: 0, y: 0 }]);
+  assert.equal(dup.status, 400, 'only one copy of each filler word');
+});
+
 test('GET with nothing stored → version 0, no magnets', async () => {
   const { call } = setup();
   const res = await call('GET');

@@ -2,4 +2,4 @@
 // The CSS is extracted to dist/magnetic-poem.css (import 'magnetic-poem/styles').
 import './style.css';
 export { MagneticPoem, tileTilt, default } from './react.js';
-export { defaultWords, normalizeWords, SUFFIXES } from './words.js';
+export { defaultWords, normalizeWords, boardTiles, fillerWords, SUFFIXES } from './words.js';

@@ -1,8 +1,8 @@
 // Server side: the HTTP handler, an in-memory store and a Lambda function URL adapter.
 // Uses only web-standard Request/Response (Node 18+, Lambda Node runtimes). Must never import React.
-import { normalizeWords, cleanMagnets, emptyPoem } from './words.js';
+import { normalizeWords, boardTiles, fillerWords, cleanMagnets, emptyPoem } from './words.js';
 
-export { normalizeWords };
+export { normalizeWords, boardTiles, fillerWords };
 
 export const MAX_BODY_BYTES = 32 * 1024;
 
@@ -54,7 +54,7 @@ export function validateSave(body, tileIds) {
  */
 export async function handlePoemRequest(request, opts) {
   const { words, storage, allowedOrigins = [] } = opts;
-  const tileIds = new Set(normalizeWords(words).map((t) => t.id));
+  const tileIds = new Set(boardTiles(words).map((t) => t.id));
   const origin = request.headers.get('origin');
   const cors = origin && allowedOrigins.includes(origin)
     ? { 'access-control-allow-origin': origin, vary: 'Origin' }

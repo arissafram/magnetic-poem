@@ -30,6 +30,15 @@ export function normalizeWords(words) {
   return tiles;
 }
 
+/**
+ * Little connecting words that are always on the board, whatever list the host passes, so any
+ * set of words can be joined into sentences.
+ */
+export const fillerWords = ['a', 'is', 'are', 'was', 'of', 'to', 'with', 'I', 'we', 's'];
+
+/** The tiles on the board: the host's words followed by the filler words. */
+export const boardTiles = (words) => normalizeWords([...words, ...fillerWords]);
+
 /** An empty poem. */
 export const emptyPoem = () => ({ version: 0, magnets: [] });
 
