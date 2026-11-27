@@ -23,7 +23,7 @@ const GAP_Y = 0.01; // minimum gap between rows (fraction of board height)
 const FILL = 0.78; // rows of words may take up at most this share of the board height, leaving room to work
 
 /**
- * Lay tiles out in rows across the whole board, like magnets on a fridge.
+ * Lay tiles out in close rows from the top-left, like a block of magnets on a fridge.
  *
  * sizes: Map id → { w, h } as fractions of the board width / height at scale 1.
  * Returns { scale, positions: Map id → { x, y } } where scale (≤ 1) is how much the tiles must
@@ -68,29 +68,23 @@ export function homeLayout(sizes, { shuffle = false } = {}) {
     rows = pack(scale);
   }
 
+  // Rows sit close together like lines of text, left-aligned from the top-left corner, with a
+  // little jitter so they don't look typeset.
   const positions = new Map();
   const h = rowH * scale;
-  const spareY = Math.max(0, usableH - rows.length * h);
-  const stepY = h + spareY / Math.max(1, rows.length);
   rows.forEach((r, i) => {
-    const y0 = MARGIN + spareY / Math.max(1, rows.length) / 2 + i * stepY;
-    const widths = r.ids.map((id) => sizes.get(id).w * scale);
-    const spareX = usableW - widths.reduce((a, b) => a + b, 0);
-    // Spread a row across the board; a short last row keeps a normal gap and is centred.
-    const last = i === rows.length - 1 && r.used < usableW * 0.75;
-    const gap = r.ids.length > 1 && !last ? spareX / (r.ids.length - 1) : GAP_X * 2;
-    let x = last ? MARGIN + (usableW - (widths.reduce((a, b) => a + b, 0) + gap * (r.ids.length - 1))) / 2 : MARGIN;
-    if (r.ids.length === 1 && !last) x = MARGIN + spareX / 2;
-    r.ids.forEach((id, j) => {
+    const y0 = MARGIN + i * (h + GAP_Y);
+    let x = MARGIN;
+    r.ids.forEach((id) => {
       const hash = hashString(id);
-      const jx = (((hash & 0xff) / 255) - 0.5) * Math.min(gap, GAP_X * 2) * 0.6;
-      const jy = ((((hash >>> 8) & 0xff) / 255) - 0.5) * (stepY - h) * 0.6;
-      const w = widths[j];
+      const w = sizes.get(id).w * scale;
+      const jx = (((hash & 0xff) / 255) - 0.5) * GAP_X * 0.5;
+      const jy = ((((hash >>> 8) & 0xff) / 255) - 0.5) * GAP_Y * 0.8;
       positions.set(id, {
         x: Math.min(Math.max(0, x + jx), Math.max(0, 1 - w)),
         y: Math.min(Math.max(0, y0 + jy), Math.max(0, 1 - h)),
       });
-      x += w + gap;
+      x += w + GAP_X;
     });
   });
   return { scale, positions };
