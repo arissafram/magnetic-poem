@@ -10,6 +10,13 @@ export function hashString(s) {
   return hash >>> 0;
 }
 
+// Scramble a hash so ids that differ only in their last character (bird-1, bird-2) land far apart.
+const mix = (h) => {
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+};
+
 const MARGIN = 0.025; // board fraction kept clear on every side
 const GAP_X = 0.012; // minimum gap between tiles in a row (fraction of board width)
 const GAP_Y = 0.01; // minimum gap between rows (fraction of board height)
@@ -24,7 +31,8 @@ const FILL = 0.78; // rows of words may take up at most this share of the board 
  * doesn't depend on the order of the word list.
  */
 export function homeLayout(sizes) {
-  const ids = [...sizes.keys()].sort((a, b) => hashString(a) - hashString(b) || (a < b ? -1 : 1));
+  const key = new Map([...sizes.keys()].map((id) => [id, mix(hashString(id))]));
+  const ids = [...sizes.keys()].sort((a, b) => key.get(a) - key.get(b) || (a < b ? -1 : 1));
   const usableW = 1 - 2 * MARGIN;
   const usableH = 1 - 2 * MARGIN;
 
