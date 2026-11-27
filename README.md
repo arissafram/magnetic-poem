@@ -44,7 +44,7 @@ component's parent, so it works inside a swipeable carousel.
 ### Theming
 
 Override these custom properties on `.mp` or an ancestor: `--mp-tile-bg`, `--mp-tile-fg`,
-`--mp-tile-edge`, `--mp-tile-shade`, `--mp-tile-font`, `--mp-tile-size` (default `3cqi`, 3% of
+`--mp-tile-font`, `--mp-tile-size` (default `3cqi`, 3% of
 the component's width, so a poem looks the same at any size; the largest size, tiles shrink below
 it to fit the list), `--mp-board-bg`, `--mp-board-border`, `--mp-ui-font`, `--mp-ui-fg`,
 `--mp-ui-muted`, `--mp-accent`, `--mp-accent-fg`, `--mp-focus`, `--mp-radius`.

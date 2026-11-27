@@ -2,8 +2,6 @@
 .mp {
   --mp-tile-bg: #fff;
   --mp-tile-fg: #111;
-  --mp-tile-edge: #fff;
-  --mp-tile-shade: #ecebe7;
   --mp-tile-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --mp-tile-size: 3cqi; /* largest tile text size; cqi = 1% of the component's width, so poems scale with the board.
                           Tiles shrink below this (--mp-fit, set by the component) so every word fits. */
@@ -44,13 +42,9 @@
   color: var(--mp-tile-fg);
   white-space: nowrap;
   padding: 0.2em 0.45em;
-  background: linear-gradient(var(--mp-tile-bg), var(--mp-tile-bg) 70%, var(--mp-tile-shade));
-  border-top: 1px solid var(--mp-tile-edge);
-  border-radius: 1px;
-  box-shadow:
-    0 0.5px 0.5px rgba(0, 0, 0, 0.3),
-    0 1px 2px rgba(0, 0, 0, 0.16),
-    0 2px 5px rgba(0, 0, 0, 0.12);
+  background: var(--mp-tile-bg);
+  border-radius: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
   transform: rotate(var(--mp-tilt, 0deg));
   cursor: grab;
   touch-action: none;
