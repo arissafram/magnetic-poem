@@ -1,170 +1,138 @@
 # magnetic-poem — spec and plan
 
-Word magnets you drag around a board to make a poem. The poem is shared: when
-someone clicks **Save**, the next visitor sees their poem.
+Word magnets you drag around to make a poem. The poem is shared: when someone
+saves, the next visitor sees their poem.
 
 The package is installed into `personal-site` from GitHub
 (`"magnetic-poem": "github:arissafram/magnetic-poem#main"`), like the other
-games. The site passes in its own word list and hosts the save endpoint.
+games. The site passes in its own word list, draws its own Save button and
+hosts the save endpoint.
 
-## Decisions (settled)
+## Decisions
 
-- **Client:** React component, same packaging conventions as `score-four`
-  (Vite library build, `prepare` script builds on install, `dist/` gitignored,
-  React as a peer dependency, `node --test` for tests, CSS shipped as
-  `magnetic-poem/styles`).
-- **Layout:** a board plus a tray. The board holds the current poem; the tray
-  holds every other magnet. Dragging a magnet off the board puts it back in the
-  tray.
-- **Saving:** only when the person clicks **Save**. No autosave.
+- **Packaging:** like `score-four`: Vite library build, `prepare` builds on
+  install, `dist/` gitignored, React an optional peer dependency, no runtime
+  dependencies, `node --test`. Entries: `magnetic-poem` (component and word
+  helpers), `magnetic-poem/server` (no React), `magnetic-poem/styles` (CSS).
+- **Layout:** one 4:3 area with no visible container (transparent by default).
+  Every word lives in it. Words start packed in close rows from the top-left;
+  dragging moves them anywhere in the area (a drop outside is clamped inside).
+  Tiles shrink if needed so the whole list fits.
+- **Saving:** only when the host calls `save()`. No autosave. The component
+  draws no buttons or status text; the host does, from `onStatusChange`.
 - **Conflicts:** optimistic versioning. A save says which version it started
-  from; if someone else saved in between, the save is refused and the person
-  is told and offered "Load latest".
-- **Sync:** the poem loads when the page loads. No live updates.
+  from; if someone else saved in between it is refused (`'conflict'`), and the
+  host offers "Load latest" (`loadLatest()`).
+- **Sync:** the poem loads when the component mounts. No live updates.
 - **Backend:** AWS Amplify Gen 2 inside `personal-site`: one Lambda with a
   function URL, one DynamoDB table holding a single item.
-- **Words:** passed in by the host. The site's list lives in
-  `personal-site/src/poem-words.ts` and is imported by both the slide and the
-  Lambda, so the server can reject magnets that aren't in the list. The package
-  ships its own **original** default list: about 100 base words (the kind of
-  everyday, evocative words a fridge-poetry set has) plus a separate set of
-  filler words (articles, pronouns, prepositions, conjunctions) and suffix
-  tiles. It is written for this package, not copied from any commercial kit,
-  and the "Magnetic Poetry" name appears nowhere. `baseWords`, `fillerWords`
-  and `defaultWords` (= base + filler) are all exported, so a host can do
-  `[...myWords, ...fillerWords]`.
+- **Words:** passed in by the host; the same list goes to the component and
+  the server, so the server can reject unknown magnets. The package's own lists
+  are original, written for this package and not copied from any commercial
+  kit: `baseWords` (~100 everyday nouns, verbs and describing words),
+  `fillerWords` (articles, pronouns, prepositions, conjunctions, helpers and
+  suffix tiles, with extra copies of the commonest) and `defaultWords`
+  (= base + filler). `extraFillerWords` is ten more (the, a, I, and, you, is,
+  of, to, in, my) that the `addFillers` option adds on top of any list.
 
 ## Look
 
-- White tiles, black serif text, a soft box shadow and a 1px lighter top edge
-  so they look slightly raised.
-- Each tile has a small fixed tilt (−3° to 3°), derived from its id so it is
-  the same on every load.
-- Suffix tiles (`s es ed d ing ly er r y e`) get tighter padding so they sit
-  flush after a word.
-- Case is kept as written (`I` stays capital).
-- Colors and font are CSS custom properties so the host can theme them.
+- Flat white tiles, black serif text, square corners, one light shadow.
+- Each tile has a small fixed tilt (−3° to 3°) derived from its id.
+- Suffix tiles (`s es ed d ing ly er r y e`) get tighter padding.
+- Every word is lowercased except `I` (and I'm, I'd, I'll, I've).
+- Tile size is a share of the component's width, so a poem looks the same at
+  any size. Colours, font and size are props, backed by CSS custom properties.
 
 ## Package API
 
 ```ts
-// Words
 type WordInput = string | { text: string; count?: number; suffix?: boolean };
 interface Tile { id: string; text: string; suffix: boolean }
-function normalizeWords(words: WordInput[]): Tile[];
-const defaultWords: WordInput[];
+interface PlacedMagnet { id: string; x: number; y: number } // top-left, 0–1 of the area
+interface PoemState { version: number; magnets: PlacedMagnet[] } // only words moved from their start
 
-// State
-interface PlacedMagnet { id: string; x: number; y: number } // x, y: 0–1 of board
-interface PoemState { version: number; magnets: PlacedMagnet[] }
+// Words (both entries)
+normalizeWords(words): Tile[]
+baseWords, fillerWords, defaultWords, extraFillerWords
+poemWords(words, { addFillers }) // words, plus extraFillerWords when on
 
 // Client
 <MagneticPoem
-  words={words}            // default: defaultWords
-  endpoint="/api/poem"     // GET and PUT here
-  // or instead of endpoint:
-  load={() => Promise<PoemState>}
-  save={(next: { baseVersion: number; magnets: PlacedMagnet[] }) =>
-        Promise<{ ok: true; state: PoemState } | { ok: false; current: PoemState }>}
+  ref={poem}                 // { save(), loadLatest(), reload() }
+  words={words}              // default: defaultWords
+  addFillers                 // add extraFillerWords; default false
+  shuffle={shuffle}          // order words start in: a function, true (fixed mix), or omitted (list order)
+  endpoint="/api/poem"       // or load={...} save={...}
+  onStatusChange={({ status, dirty, canSave }) => ...}
+  magnetSize={1} magnetColor="#fff" textColor="#111" fontFamily="Georgia, serif" boardColor="transparent"
 />
+shuffle(items) // Fisher–Yates copy
+// save() resolves to 'saved' | 'conflict' | 'error' | 'unchanged' | 'busy'.
+// status: loading | load-error | idle | saving | saved | save-error | conflict
 
-// Server
+// Server (magnetic-poem/server)
 interface PoemStorage {
   get(): Promise<PoemState | null>;
-  // Writes only if the stored version still equals expectedVersion.
-  put(state: PoemState, expectedVersion: number): Promise<boolean>;
+  put(state: PoemState, expectedVersion: number): Promise<boolean>; // expectedVersion 0 = empty
 }
-function memoryStorage(initial?: PoemState): PoemStorage;
-function handlePoemRequest(
-  request: Request,
-  opts: { words: WordInput[]; storage: PoemStorage; allowedOrigins?: string[] },
-): Promise<Response>;
-// Wraps a (Request) => Promise<Response> handler for a Lambda function URL event.
-function toLambdaHandler(handler: (req: Request) => Promise<Response>): (event, context) => Promise<object>;
+memoryStorage(initial?)
+handlePoemRequest(request, { words, storage, addFillers?, allowedOrigins? }): Promise<Response>
+toLambdaHandler(handler) // for a Lambda function URL event
 ```
-
-The server entry must not import React (separate export, e.g.
-`magnetic-poem/server`), so the Lambda bundle stays small. No runtime
-dependencies.
 
 ### Stable ids
 
-`normalizeWords` gives each copy an id of `<text>-<n>` (e.g. `bird-1`,
-`bird-2`, `bird-3`), so reordering the list doesn't break saved poems. On load,
-ids that are no longer in the list are dropped silently.
+Each copy of a word gets `<text>-<n>` (`the-1`, `the-2`), counting through the
+whole list, so reordering doesn't break saved poems. Ids no longer in the list
+are dropped silently on load. `shuffle` never affects ids or saved poems.
 
 ### HTTP contract
 
-- `GET` → `200 PoemState`. If nothing is stored: `{ version: 0, magnets: [] }`.
-- `PUT` with `{ baseVersion, magnets }` →
-  - `200 PoemState` (the new state, `version = baseVersion + 1`)
-  - `409 { current: PoemState }` if `baseVersion` is stale
-  - `400 { error }` if invalid
-- Validation: body ≤ 32 KB; every id exists in the word list; no duplicate
-  ids; `x` and `y` are finite and within 0–1; at most one entry per tile.
+- `GET` → `200 PoemState`; nothing stored → `{ version: 0, magnets: [] }`.
+- `PUT { baseVersion, magnets }` → `200` new state (`version = baseVersion + 1`),
+  `409 { current }` if stale, `400 { error }` if invalid.
+- Valid: body ≤ 32 KB, every id in the word list, no duplicate ids, `x` and
+  `y` finite numbers in 0–1.
 - `OPTIONS` answers CORS preflight; `Access-Control-Allow-Origin` only for
-  `allowedOrigins`.
-- Anything else → `405`.
+  `allowedOrigins` (none by default, for function URL CORS). Else `405`.
 
 ## Interaction
 
-- Pointer events (mouse, touch and pen). Tiles use `touch-action: none`.
-- The component stops pointer and sideways wheel events from reaching its
-  parent, so dragging a magnet on the site's carousel doesn't swipe the slide.
-- The board has a fixed aspect ratio (4:3) so fractional positions look the
-  same at any size.
-- The tray is a scrollable area under the board. Its order comes from the
-  `shuffle` prop: `shuffle?: (tiles: Tile[]) => Tile[]`, called with a copy of
-  the tray tiles and returning them in display order. Without it the tray is
-  alphabetical. The package exports a `shuffle` helper (Fisher–Yates) so a
-  host can pass `shuffle={shuffle}`, or pass its own (e.g. seeded by date). It
-  runs on load and on "Undo changes", only affects tray order (never saved
-  poems or server validation), and is read through a ref so an inline function
-  doesn't reshuffle on every render.
-- Controls: **Save**, **Undo changes** (back to the last loaded poem). Status
-  text: "Saved", "Unsaved changes", "Someone saved a new poem — Load latest".
-- Keyboard: tiles are focusable. Arrow keys nudge a tile on the board; Enter
-  moves a tray tile onto the board.
+- Pointer events (mouse, touch, pen); tiles use `touch-action: none`.
+- Pointer, touch and sideways wheel events don't reach the component's parent,
+  so dragging on the site's carousel doesn't swipe the slide.
+- Keyboard: tiles are focusable; arrow keys nudge (Shift for bigger steps),
+  Delete sends a word back to its starting spot.
 
 ## personal-site integration
 
-- `src/poem-words.ts`: the site's list (see appendix).
+- `src/poem-words.ts`: the site's list (see appendix), imported by both the
+  slide and the Lambda.
 - `src/games/magnetic-poem.json`: a slide entry with `"demo": "magnetic-poem"`.
-- `src/components/magnetic-poem-demo/`: wrapper, registered in
-  `components/game-slide` DEMOS, following `score-four-demo`.
-- The endpoint URL comes from `amplify_outputs.json` (gitignored, written by
-  the Amplify sandbox locally and by the pipeline in production).
+- `src/components/magnetic-poem-demo/`: wrapper (component, Save button,
+  conflict message), registered in `components/game-slide` DEMOS.
+- The endpoint URL comes from `amplify_outputs.json`.
 
 ## Amplify backend (in personal-site)
 
-- `amplify/backend.ts`: `defineBackend({ poem })`, plus a DynamoDB table
-  (partition key `pk`, one item `pk = "poem"`, on-demand billing) in a custom
-  stack, read/write granted to the function, a function URL with auth `NONE`
-  and CORS for the live domain and `http://localhost:3000`, and
-  `backend.addOutput` to publish the URL.
-- `amplify/functions/poem/resource.ts` and `handler.ts`: the handler is
-  `toLambdaHandler(req => handlePoemRequest(req, { words, storage }))`, with a
-  DynamoDB `PoemStorage` that uses a conditional write on `version`. It
-  imports `../../../src/poem-words`.
-- `amplify.yml`: add a backend phase running
-  `npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID`.
-- The Amplify app's service role needs `AmplifyBackendDeployFullAccess`.
-- Local development: `npx ampx sandbox`.
+- `amplify/backend.ts`: `defineBackend({ poem })`, a DynamoDB table (key `pk`,
+  one item `pk = "poem"`, on-demand), read/write for the function, a function
+  URL with auth `NONE` and CORS for the live domain and
+  `http://localhost:3000`, and `backend.addOutput` for the URL.
+- `amplify/functions/poem/handler.ts`:
+  `toLambdaHandler(req => handlePoemRequest(req, { words, storage }))` with a
+  DynamoDB `PoemStorage` using a conditional write on `version` (pass
+  `addFillers: true` too if the component uses it).
+- `amplify.yml`: backend phase `npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID`.
+- The Amplify service role needs `AmplifyBackendDeployFullAccess`. Local: `npx ampx sandbox`.
 
 ## Phases
 
-1. **Package** (`~/Desktop/magnetic-poem`): everything above under "Package
-   API", "Look" and "Interaction"; tests for `normalizeWords`, validation and
-   the HTTP contract against `memoryStorage`; a local demo page; README; push
-   to `github.com/arissafram/magnetic-poem`.
-2. **AWS account setup** (the person does it, guided): local AWS credentials
-   via IAM Identity Center; AWS Budgets alert at $5/month; find the Amplify
-   app and its service role; add `AmplifyBackendDeployFullAccess`.
-3. **Site and backend** (`~/Desktop/code/personal-site`, after phases 1 and 2):
-   the integration and the Amplify backend above; test with `ampx sandbox`;
-   then a PR.
-4. **Production:** merge, watch the Amplify build, then check saving and
-   loading on the live site.
+1. **Package** (this repo): done; push to `github.com/arissafram/magnetic-poem`.
+2. **AWS account setup** (the person, guided).
+3. **Site and backend** in `personal-site`; test with `ampx sandbox`; PR.
+4. **Production:** merge, watch the Amplify build, check saving on the live site.
 
 ## Out of scope
 
@@ -172,10 +140,9 @@ Live updates between visitors, accounts, poem history, moderation.
 
 ## Appendix: personal-site word list (Knicks)
 
-Taken from: "Neighbors invited neighbors over. Strangers high fived one
-another in the street. Subway conductors sang their announcements and bus
-drivers danced behind the wheel." Lowercased (the package lowercases everything
-except `I`), plus the package's filler words.
+From: "Neighbors invited neighbors over. Strangers high fived one another in
+the street. Subway conductors sang their announcements and bus drivers danced
+behind the wheel." Plus the package's filler words.
 
 ```ts
 import { fillerWords } from "magnetic-poem";
