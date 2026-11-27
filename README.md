@@ -19,7 +19,7 @@ dependencies.
 ## Client
 
 ```jsx
-import { MagneticPoem } from 'magnetic-poem';
+import { MagneticPoem, shuffle } from 'magnetic-poem';
 import 'magnetic-poem/styles';
 import { words } from './poem-words';
 
@@ -28,7 +28,7 @@ function Poem() {
   const [info, setInfo] = useState({ status: 'loading', canSave: false });
   return (
     <>
-      <MagneticPoem ref={poem} words={words} endpoint="/api/poem" onStatusChange={setInfo} />
+      <MagneticPoem ref={poem} words={words} shuffle={shuffle} endpoint="/api/poem" onStatusChange={setInfo} />
       <button disabled={!info.canSave} onClick={() => poem.current.save()}>Save</button>
       {info.status === 'conflict' && (
         <p>Someone saved a new poem — <button onClick={() => poem.current.loadLatest()}>Load latest</button></p>
@@ -47,7 +47,12 @@ receives `{ status, dirty, canSave }`. `status` is one of `loading`, `load-error
 Props:
 
 - `words`: the word list (default: the package's own `defaultWords`), shown in this order.
-- `shuffle`: mix the words up instead of keeping the list order (default `false`).
+- `shuffle`: the order words start in. By default they keep the list order. Pass a function
+  that gets a copy of the tiles and returns them in display order: the exported `shuffle`
+  helper (Fisher–Yates, a new order on each load), or your own, e.g. one seeded by the date so
+  everyone sees the same mix that day. It runs when the component mounts or the words change,
+  not on every render, so an inline arrow function is fine. `shuffle={true}` mixes them in a
+  fixed order (the same on every load). It never affects saved poems, ids or validation.
 - `magnetSize`: a multiplier for the magnets, `1` by default (`1.5` bigger, `0.75` smaller).
   Words still shrink if needed so the whole list fits.
 - `magnetColor`, `textColor`, `fontFamily`, `boardColor`: any CSS colour / font-family. They set

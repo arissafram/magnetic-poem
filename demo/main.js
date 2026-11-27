@@ -1,7 +1,7 @@
 // Dev page: the component talks to a fake /api/poem that runs the real server handler in memory.
 import { createElement, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MagneticPoem, normalizeWords } from '../src/index.js';
+import { MagneticPoem, normalizeWords, shuffle } from '../src/index.js';
 import { handlePoemRequest, memoryStorage } from '../src/server.js';
 import { words } from './words.js';
 
@@ -29,7 +29,7 @@ window.demoOtherVisitorSaves = async () => {
 function Demo() {
   const poem = useRef(null);
   const [info, setInfo] = useState({ status: 'loading', canSave: false });
-  const [look, setLook] = useState({ magnetSize: 1, magnetColor: '#ffffff', textColor: '#111111', fontFamily: '', boardColor: '' });
+  const [look, setLook] = useState({ magnetSize: 1, magnetColor: '#ffffff', textColor: '#111111', fontFamily: '', boardColor: '', order: 'random' });
   const set = (k) => (e) => setLook((l) => ({ ...l, [k]: k === 'magnetSize' ? Number(e.target.value) : e.target.value }));
   const field = (label, input) => createElement('label', null, label, ' ', input);
   const message = {
@@ -49,6 +49,16 @@ function Demo() {
       field('Text', createElement('input', { type: 'color', value: look.textColor, onChange: set('textColor') })),
       field('Board', createElement('input', { type: 'color', value: look.boardColor || '#faf9f6', onChange: set('boardColor') })),
       field(
+        'Order',
+        createElement(
+          'select',
+          { value: look.order, onChange: set('order') },
+          createElement('option', { value: 'list' }, 'list order'),
+          createElement('option', { value: 'random' }, 'shuffle (new each load)'),
+          createElement('option', { value: 'fixed' }, 'shuffle={true} (fixed mix)'),
+        ),
+      ),
+      field(
         'Font',
         createElement(
           'select',
@@ -64,7 +74,7 @@ function Demo() {
     createElement(MagneticPoem, {
       ref: poem,
       words,
-      shuffle: !new URLSearchParams(location.search).has('ordered'),
+      shuffle: { list: undefined, random: shuffle, fixed: true }[look.order],
       endpoint: '/api/poem',
       onStatusChange: setInfo,
       magnetSize: look.magnetSize,

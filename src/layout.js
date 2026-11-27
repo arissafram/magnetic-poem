@@ -17,6 +17,36 @@ const mix = (h) => {
   return (h ^ (h >>> 16)) >>> 0;
 };
 
+/** A shuffled copy of an array (Fisher–Yates). The input is not changed. */
+export function shuffle(items) {
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * The order tiles start in. A function gets a copy of the tiles and returns them in display
+ * order; anything it drops or repeats is fixed up (unknown and repeated tiles are ignored, missing
+ * ones go at the end). Otherwise the list order is kept (`true` is handled by homeLayout).
+ */
+export function orderTiles(tiles, order) {
+  if (typeof order !== 'function') return tiles;
+  const byId = new Map(tiles.map((t) => [t.id, t]));
+  const seen = new Set();
+  const out = [];
+  for (const t of order(tiles.slice()) ?? []) {
+    if (t && byId.has(t.id) && !seen.has(t.id)) {
+      seen.add(t.id);
+      out.push(byId.get(t.id));
+    }
+  }
+  for (const t of tiles) if (!seen.has(t.id)) out.push(t);
+  return out;
+}
+
 const MARGIN = 0.025; // board fraction kept clear on every side
 const GAP_X = 0.012; // minimum gap between tiles in a row (fraction of board width)
 const GAP_Y = 0.01; // minimum gap between rows (fraction of board height)

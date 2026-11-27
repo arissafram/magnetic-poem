@@ -1,7 +1,7 @@
 // The <MagneticPoem> React component. Written without JSX so it needs no compile step.
 import { createElement as h, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { normalizeWords, cleanMagnets, defaultWords } from './words.js';
-import { homeLayout, hashString } from './layout.js';
+import { homeLayout, hashString, orderTiles } from './layout.js';
 
 const DRAG_THRESHOLD = 4; // px of movement before a press becomes a drag
 const NUDGE = 0.01;
@@ -162,6 +162,14 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
   const place = (id, x, y) => setMagnets((prev) => [...prev.filter((m) => m.id !== id), { id, x: round4(x), y: round4(y) }]);
   const remove = (id) => setMagnets((prev) => prev.filter((m) => m.id !== id));
 
+  // The order words start in. A shuffle function is read through a ref and only re-run when the
+  // words change or the kind of shuffle changes, so an inline arrow doesn't reshuffle every render.
+  const shuffleRef = useRef(shuffle);
+  shuffleRef.current = shuffle;
+  const shuffleKind = typeof shuffle === 'function' ? 'function' : Boolean(shuffle);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const order = useMemo(() => orderTiles(tiles, shuffleRef.current), [tiles, shuffleKind]);
+
   // Measure every tile (as a fraction of the board at scale 1) and work out the home layout.
   // Tile widths scale with the board, so this only needs redoing when the words or fonts change,
   // or when the board first gets a size (e.g. it started in a hidden carousel slide).
@@ -175,13 +183,13 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
       const current = latest.current.layout?.scale ?? 1;
       const sizes = new Map();
       const els = new Map([...board.querySelectorAll('[data-mp-tile]')].map((el) => [el.dataset.mpTile, el]));
-      for (const t of tiles) {
+      for (const t of order) {
         const el = els.get(t.id);
         if (!el) return;
         sizes.set(t.id, { w: el.offsetWidth / W / current, h: el.offsetHeight / H / current });
       }
       done = true;
-      setLayout(homeLayout(sizes, { shuffle }));
+      setLayout(homeLayout(sizes, { shuffle: shuffleKind === true }));
     };
     measure();
     const ro = new ResizeObserver(() => { if (!done) measure(); });
@@ -196,7 +204,7 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
       ro.disconnect();
       fonts?.removeEventListener?.('loadingdone', onFonts);
     };
-  }, [tiles, shuffle, magnetSize, fontFamily]);
+  }, [order, shuffleKind, magnetSize, fontFamily]);
 
   // Pointer dragging and event isolation, with native listeners so the component can stop events
   // from reaching the host (e.g. a swipeable carousel) without hiding them from React.

@@ -3,3 +3,4 @@
 import './style.css';
 export { MagneticPoem, tileTilt, default } from './react.js';
 export { defaultWords, baseWords, fillerWords, normalizeWords, SUFFIXES } from './words.js';
+export { shuffle } from './layout.js';
