@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeWords, defaultWords, baseWords, fillerWords, cleanMagnets, SUFFIXES } from '../src/words.js';
+import { normalizeWords, defaultWords, baseWords, fillerWords, extraFillerWords, poemWords, cleanMagnets, SUFFIXES } from '../src/words.js';
 
 test('ids are <text>-<n> per copy', () => {
   const tiles = normalizeWords([{ text: 'bird', count: 3 }, 'I', 'sky']);
@@ -79,3 +79,18 @@ test('cleanMagnets drops unknown ids and duplicates, clamps positions', () => {
   assert.deepEqual(cleanMagnets(null, ids), []);
 });
 
+
+test('extraFillerWords: the ten extras, one copy each', () => {
+  assert.deepEqual(extraFillerWords, ['the', 'a', 'I', 'and', 'you', 'is', 'of', 'to', 'in', 'my']);
+});
+
+test('poemWords: off by default; addFillers appends the extras with the next ids', () => {
+  const host = [{ text: 'the', count: 2 }, 'street'];
+  assert.equal(poemWords(host), host);
+  assert.equal(poemWords(host, { addFillers: false }), host);
+  const tiles = normalizeWords(poemWords(host, { addFillers: true }));
+  assert.equal(tiles.length, 3 + 10);
+  assert.deepEqual(tiles.filter((t) => t.text === 'the').map((t) => t.id), ['the-1', 'the-2', 'the-3']);
+  assert.ok(tiles.some((t) => t.id === 'my-1') && tiles.some((t) => t.id === 'I-1'));
+  assert.deepEqual(host, [{ text: 'the', count: 2 }, 'street'], 'host list unchanged');
+});

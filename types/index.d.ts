@@ -6,6 +6,8 @@ export * from './words';
 export interface MagneticPoemProps {
   /** The word list (default: defaultWords). Words appear in this order unless shuffle is set. */
   words?: WordInput[];
+  /** Add the ten extraFillerWords on top of `words`. Default false. Pass the same to handlePoemRequest. */
+  addFillers?: boolean;
   /**
    * The order words start in. A function gets a copy of the tiles and returns them in display
    * order (e.g. the exported `shuffle`, or one seeded by date); it runs when the component mounts

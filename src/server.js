@@ -1,8 +1,8 @@
 // Server side: the HTTP handler, an in-memory store and a Lambda function URL adapter.
 // Uses only web-standard Request/Response (Node 18+, Lambda Node runtimes). Must never import React.
-import { normalizeWords, cleanMagnets, emptyPoem } from './words.js';
+import { normalizeWords, poemWords, cleanMagnets, emptyPoem } from './words.js';
 
-export { normalizeWords, fillerWords, baseWords, defaultWords } from './words.js';
+export { normalizeWords, fillerWords, baseWords, defaultWords, extraFillerWords, poemWords } from './words.js';
 
 export const MAX_BODY_BYTES = 32 * 1024;
 
@@ -50,11 +50,11 @@ export function validateSave(body, tileIds) {
 
 /**
  * Handle GET / PUT / OPTIONS for the shared poem.
- * opts: { words, storage, allowedOrigins? }. CORS headers are only added for allowedOrigins.
+ * opts: { words, storage, allowedOrigins?, addFillers? } (addFillers must match the component's). CORS headers are only added for allowedOrigins.
  */
 export async function handlePoemRequest(request, opts) {
-  const { words, storage, allowedOrigins = [] } = opts;
-  const tileIds = new Set(normalizeWords(words).map((t) => t.id));
+  const { words, storage, allowedOrigins = [], addFillers = false } = opts;
+  const tileIds = new Set(normalizeWords(poemWords(words, { addFillers })).map((t) => t.id));
   const origin = request.headers.get('origin');
   const cors = origin && allowedOrigins.includes(origin)
     ? { 'access-control-allow-origin': origin, vary: 'Origin' }

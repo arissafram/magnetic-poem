@@ -12,7 +12,7 @@ window.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);
   if (url.pathname !== '/api/poem') return realFetch(input, init);
   await new Promise((r) => setTimeout(r, 250)); // feel like a network
-  const res = await handlePoemRequest(new Request(url, init), { words, storage });
+  const res = await handlePoemRequest(new Request(url, init), { words, storage, addFillers: window.demoAddFillers });
   return res;
 };
 
@@ -29,8 +29,10 @@ window.demoOtherVisitorSaves = async () => {
 function Demo() {
   const poem = useRef(null);
   const [info, setInfo] = useState({ status: 'loading', canSave: false });
-  const [look, setLook] = useState({ magnetSize: 1, magnetColor: '#ffffff', textColor: '#111111', fontFamily: '', boardColor: '', order: 'random' });
-  const set = (k) => (e) => setLook((l) => ({ ...l, [k]: k === 'magnetSize' ? Number(e.target.value) : e.target.value }));
+  const [look, setLook] = useState({ magnetSize: 1, magnetColor: '#ffffff', textColor: '#111111', fontFamily: '', boardColor: '', order: 'random', addFillers: false });
+  const set = (k) => (e) =>
+    setLook((l) => ({ ...l, [k]: k === 'magnetSize' ? Number(e.target.value) : k === 'addFillers' ? e.target.checked : e.target.value }));
+  window.demoAddFillers = look.addFillers; // the fake server uses the same option as the board
   const field = (label, input) => createElement('label', null, label, ' ', input);
   const message = {
     loading: 'Loading…',
@@ -48,6 +50,7 @@ function Demo() {
       field('Magnet', createElement('input', { type: 'color', value: look.magnetColor, onChange: set('magnetColor') })),
       field('Text', createElement('input', { type: 'color', value: look.textColor, onChange: set('textColor') })),
       field('Board', createElement('input', { type: 'color', value: look.boardColor || '#faf9f6', onChange: set('boardColor') })),
+      field('Extra fillers', createElement('input', { type: 'checkbox', checked: look.addFillers, onChange: set('addFillers') })),
       field(
         'Order',
         createElement(
@@ -77,6 +80,7 @@ function Demo() {
       shuffle: { list: undefined, random: shuffle, fixed: true }[look.order],
       endpoint: '/api/poem',
       onStatusChange: setInfo,
+      addFillers: look.addFillers,
       magnetSize: look.magnetSize,
       magnetColor: look.magnetColor,
       textColor: look.textColor,

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handlePoemRequest, memoryStorage, toLambdaHandler, validateSave, normalizeWords, fillerWords, MAX_BODY_BYTES } from '../src/server.js';
+import { handlePoemRequest, memoryStorage, toLambdaHandler, validateSave, normalizeWords, fillerWords, extraFillerWords, poemWords, MAX_BODY_BYTES } from '../src/server.js';
+import { poemWords as clientPoemWords } from '../src/words.js'; // what react.js uses
 
 const words = [{ text: 'bird', count: 2 }, 'sky', 'ing'];
 const URL_ = 'https://example.com/api/poem';
@@ -38,6 +39,24 @@ test('fillerWords are importable from the server entry and validate when passed 
   assert.equal(res.status, 200);
   const without = await handlePoemRequest(req({ baseVersion: 1, magnets: [{ id: 'with-1', x: 0, y: 0 }] }), { words, storage });
   assert.equal(without.status, 400, 'filler words are not added automatically');
+});
+
+test('addFillers: server accepts the extra tiles only when it is on', async () => {
+  const host = [{ text: 'the', count: 1 }, 'sky'];
+  const body = JSON.stringify({ baseVersion: 0, magnets: [{ id: 'the-2', x: 0, y: 0 }, { id: 'my-1', x: 0.2, y: 0 }] });
+  const req = () => new Request(URL_, { method: 'PUT', body });
+  const off = await handlePoemRequest(req(), { words: host, storage: memoryStorage() });
+  assert.equal(off.status, 400, 'extras rejected when the server has addFillers off');
+  const on = await handlePoemRequest(req(), { words: host, addFillers: true, storage: memoryStorage() });
+  assert.equal(on.status, 200);
+  assert.equal(extraFillerWords.length, 10);
+});
+
+test('client and server build the same tiles with addFillers on', () => {
+  const host = ['the', 'street', { text: 'my', count: 2 }];
+  const ids = (list) => normalizeWords(list).map((t) => t.id);
+  assert.deepEqual(ids(clientPoemWords(host, { addFillers: true })), ids(poemWords(host, { addFillers: true })));
+  assert.equal(clientPoemWords, poemWords, 'one shared helper');
 });
 
 test('GET with nothing stored → version 0, no magnets', async () => {

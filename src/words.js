@@ -94,5 +94,19 @@ export const fillerWords = [
   'es', 'd', 'er', 'r', 'y', 'e',
 ];
 
+/**
+ * Ten common filler tiles, one copy each, that the `addFillers` option adds on top of any list.
+ * Separate from the full fillerWords list above.
+ */
+export const extraFillerWords = ['the', 'a', 'I', 'and', 'you', 'is', 'of', 'to', 'in', 'my'];
+
+/**
+ * The word list actually used, shared by the component and the server so they always agree:
+ * the host's words, plus extraFillerWords when addFillers is on. The extras are appended before
+ * normalizeWords, so a word the host already has gets the next id (the host's 'the' is the-1, the
+ * extra one the-2).
+ */
+export const poemWords = (words, { addFillers = false } = {}) => (addFillers ? [...words, ...extraFillerWords] : words);
+
 /** The component's default: baseWords followed by fillerWords. */
 export const defaultWords = [...baseWords, ...fillerWords];

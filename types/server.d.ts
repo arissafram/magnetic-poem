@@ -1,7 +1,7 @@
 import type { WordInput, PoemState, PlacedMagnet } from './words';
 
 export type { WordInput, PoemState, PlacedMagnet, Tile } from './words';
-export { normalizeWords, fillerWords, baseWords, defaultWords } from './words';
+export { normalizeWords, fillerWords, baseWords, defaultWords, extraFillerWords, poemWords } from './words';
 
 export interface PoemStorage {
   get(): Promise<PoemState | null>;
@@ -12,6 +12,8 @@ export interface PoemStorage {
 export interface PoemRequestOptions {
   words: WordInput[];
   storage: PoemStorage;
+  /** Accept the ten extraFillerWords on top of `words`. Must match the component's addFillers. Default false. */
+  addFillers?: boolean;
   /** Origins that get Access-Control-Allow-Origin. Default: none (no CORS headers). */
   allowedOrigins?: string[];
 }

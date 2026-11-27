@@ -40,3 +40,7 @@ export const defaultWords: WordInput[];
 export const baseWords: WordInput[];
 /** Articles, pronouns, prepositions, conjunctions, helpers and suffix tiles. Use `[...myWords, ...fillerWords]`. */
 export const fillerWords: WordInput[];
+/** Ten extra filler tiles added by the `addFillers` option: the, a, I, and, you, is, of, to, in, my. */
+export const extraFillerWords: string[];
+/** The list actually used: words, plus extraFillerWords when addFillers is on. Shared by client and server. */
+export function poemWords(words: WordInput[], options?: { addFillers?: boolean }): WordInput[];

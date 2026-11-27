@@ -53,6 +53,9 @@ Props:
   everyone sees the same mix that day. It runs when the component mounts or the words change,
   not on every render, so an inline arrow function is fine. `shuffle={true}` mixes them in a
   fixed order (the same on every load). It never affects saved poems, ids or validation.
+- `addFillers`: add ten extra filler tiles (`the a I and you is of to in my`, exported as
+  `extraFillerWords`) on top of `words`. Default `false`. Pass the same option to
+  `handlePoemRequest`, or the server rejects saves that use them.
 - `magnetSize`: a multiplier for the magnets, `1` by default (`1.5` bigger, `0.75` smaller).
   Words still shrink if needed so the whole list fits.
 - `magnetColor`, `textColor`, `fontFamily`, `boardColor`: any CSS colour / font-family. They set
@@ -90,6 +93,7 @@ import { handlePoemRequest, memoryStorage, toLambdaHandler } from 'magnetic-poem
 import { words } from './poem-words';
 
 const storage = memoryStorage(); // or your own PoemStorage, e.g. DynamoDB
+// If the component has addFillers, pass addFillers: true here too.
 export const handler = toLambdaHandler((request) =>
   handlePoemRequest(request, { words, storage, allowedOrigins: ['https://example.com'] }),
 );
@@ -159,6 +163,10 @@ this package.
   own list to make it easy to join words into sentences: `[...myWords, ...fillerWords]`. A filler
   word that is also in your list is just another copy of it.
 - `defaultWords`: `[...baseWords, ...fillerWords]`, the component's default.
+- `extraFillerWords`: the ten tiles the `addFillers` option adds, one copy each. They are appended
+  to your list, so if your list already has `the`, the extra one is `the-2`.
+  `poemWords(words, { addFillers })` returns the list actually used; the component and server
+  both call it.
 
 Pass the same list to the component and to `handlePoemRequest`, so the server accepts every word
 on the board.
