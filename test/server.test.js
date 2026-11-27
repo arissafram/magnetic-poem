@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handlePoemRequest, memoryStorage, toLambdaHandler, validateSave, normalizeWords, MAX_BODY_BYTES } from '../src/server.js';
+import { handlePoemRequest, memoryStorage, toLambdaHandler, validateSave, normalizeWords, fillerWords, MAX_BODY_BYTES } from '../src/server.js';
 
 const words = [{ text: 'bird', count: 2 }, 'sky', 'ing'];
 const URL_ = 'https://example.com/api/poem';
@@ -28,12 +28,16 @@ test('server entry does not import React', async () => {
   assert.equal(typeof normalizeWords, 'function');
 });
 
-test('filler words are always valid magnets', async () => {
-  const { call } = setup();
-  const res = await put(call, 0, [{ id: 'sky-1', x: 0, y: 0 }, { id: 'with-1', x: 0.2, y: 0 }, { id: 'I-1', x: 0.4, y: 0 }]);
+test('fillerWords are importable from the server entry and validate when passed in', async () => {
+  const storage = memoryStorage();
+  const req = (body) => new Request(URL_, { method: 'PUT', body: JSON.stringify(body) });
+  const res = await handlePoemRequest(req({ baseVersion: 0, magnets: [{ id: 'sky-1', x: 0, y: 0 }, { id: 'with-1', x: 0.2, y: 0 }] }), {
+    words: [...words, ...fillerWords],
+    storage,
+  });
   assert.equal(res.status, 200);
-  const dup = await put(call, 1, [{ id: 'with-2', x: 0, y: 0 }]);
-  assert.equal(dup.status, 400, 'only one copy of each filler word');
+  const without = await handlePoemRequest(req({ baseVersion: 1, magnets: [{ id: 'with-1', x: 0, y: 0 }] }), { words, storage });
+  assert.equal(without.status, 400, 'filler words are not added automatically');
 });
 
 test('GET with nothing stored → version 0, no magnets', async () => {

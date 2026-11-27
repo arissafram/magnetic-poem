@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeWords, defaultWords, cleanMagnets, SUFFIXES, boardTiles, fillerWords } from '../src/words.js';
+import { normalizeWords, defaultWords, baseWords, fillerWords, cleanMagnets, SUFFIXES } from '../src/words.js';
 
 test('ids are <text>-<n> per copy', () => {
   const tiles = normalizeWords([{ text: 'bird', count: 3 }, 'I', 'sky']);
@@ -38,17 +38,35 @@ test('invalid entries throw', () => {
   assert.throws(() => normalizeWords([{}]));
 });
 
-test('default list: about 150 words plus every suffix, unique ids', () => {
-  const tiles = normalizeWords(defaultWords);
-  const ids = tiles.map((t) => t.id);
+const texts = (list) => list.map((w) => (typeof w === 'string' ? w : w.text));
+
+test('baseWords: about 100 words, each listed once, no suffixes or filler', () => {
+  const t = texts(baseWords);
+  assert.ok(t.length >= 90 && t.length <= 110, `base word count ${t.length}`);
+  assert.equal(new Set(t).size, t.length);
+  const filler = new Set(texts(fillerWords));
+  for (const w of t) assert.ok(!filler.has(w) && !SUFFIXES.includes(w), `${w} is filler`);
+});
+
+test('fillerWords: common helpers with extra copies, plus every suffix', () => {
+  const t = texts(fillerWords);
+  assert.equal(new Set(t).size, t.length, 'each text listed once (counts carry copies)');
+  for (const w of ['a', 'the', 'I', 'you', 'is', 'and', 'of', 'in', 'to', 'my', 'we', 'it', 'not']) assert.ok(t.includes(w), w);
+  for (const s of SUFFIXES) assert.ok(t.includes(s), `missing suffix ${s}`);
+  const the = fillerWords.find((w) => w.text === 'the');
+  assert.ok(the.count >= 2);
+});
+
+test('defaultWords is baseWords then fillerWords, with unique ids', () => {
+  assert.deepEqual(defaultWords, [...baseWords, ...fillerWords]);
+  const ids = normalizeWords(defaultWords).map((t) => t.id);
   assert.equal(new Set(ids).size, ids.length);
-  const texts = new Set(tiles.map((t) => t.text));
-  for (const s of SUFFIXES) assert.ok(texts.has(s), `missing suffix ${s}`);
-  const words = [...texts].filter((t) => !SUFFIXES.includes(t));
-  assert.ok(words.length >= 140 && words.length <= 200, `word count ${words.length}`);
-  // each text appears once as an entry (counts carry the copies)
-  const entryTexts = defaultWords.map((w) => (typeof w === 'string' ? w : w.text));
-  assert.equal(new Set(entryTexts).size, entryTexts.length);
+});
+
+test('a host list plus fillerWords: shared words just add copies', () => {
+  const tiles = normalizeWords([{ text: 'the', count: 2 }, 'street', ...fillerWords]);
+  const theIds = tiles.filter((t) => t.text === 'the').map((t) => t.id);
+  assert.deepEqual(theIds, ['the-1', 'the-2', 'the-3', 'the-4', 'the-5']);
 });
 
 test('cleanMagnets drops unknown ids and duplicates, clamps positions', () => {
@@ -61,10 +79,3 @@ test('cleanMagnets drops unknown ids and duplicates, clamps positions', () => {
   assert.deepEqual(cleanMagnets(null, ids), []);
 });
 
-test('boardTiles adds the ten filler words after the host list', () => {
-  assert.equal(fillerWords.length, 10);
-  const tiles = boardTiles(['the', 'a']);
-  assert.deepEqual(tiles.slice(0, 2).map((t) => t.id), ['the-1', 'a-1']);
-  assert.equal(tiles.length, 12);
-  assert.ok(tiles.some((t) => t.id === 'a-2'), 'a filler copy of a word the host also has counts up');
-});

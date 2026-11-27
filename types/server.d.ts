@@ -1,7 +1,7 @@
 import type { WordInput, PoemState, PlacedMagnet } from './words';
 
 export type { WordInput, PoemState, PlacedMagnet, Tile } from './words';
-export { normalizeWords, boardTiles, fillerWords } from './words';
+export { normalizeWords, fillerWords, baseWords, defaultWords } from './words';
 
 export interface PoemStorage {
   get(): Promise<PoemState | null>;

@@ -26,8 +26,13 @@ games. The site passes in its own word list and hosts the save endpoint.
 - **Words:** passed in by the host. The site's list lives in
   `personal-site/src/poem-words.ts` and is imported by both the slide and the
   Lambda, so the server can reject magnets that aren't in the list. The package
-  ships its own **original** default list (not copied from any commercial kit;
-  no "Magnetic Poetry" name anywhere).
+  ships its own **original** default list: about 100 base words (the kind of
+  everyday, evocative words a fridge-poetry set has) plus a separate set of
+  filler words (articles, pronouns, prepositions, conjunctions) and suffix
+  tiles. It is written for this package, not copied from any commercial kit,
+  and the "Magnetic Poetry" name appears nowhere. `baseWords`, `fillerWords`
+  and `defaultWords` (= base + filler) are all exported, so a host can do
+  `[...myWords, ...fillerWords]`.
 
 ## Look
 
@@ -108,7 +113,14 @@ ids that are no longer in the list are dropped silently.
   parent, so dragging a magnet on the site's carousel doesn't swipe the slide.
 - The board has a fixed aspect ratio (4:3) so fractional positions look the
   same at any size.
-- The tray is a scrollable area under the board, alphabetical.
+- The tray is a scrollable area under the board. Its order comes from the
+  `shuffle` prop: `shuffle?: (tiles: Tile[]) => Tile[]`, called with a copy of
+  the tray tiles and returning them in display order. Without it the tray is
+  alphabetical. The package exports a `shuffle` helper (Fisher–Yates) so a
+  host can pass `shuffle={shuffle}`, or pass its own (e.g. seeded by date). It
+  runs on load and on "Undo changes", only affects tray order (never saved
+  poems or server validation), and is read through a ref so an inline function
+  doesn't reshuffle on every render.
 - Controls: **Save**, **Undo changes** (back to the last loaded poem). Status
   text: "Saved", "Unsaved changes", "Someone saved a new poem — Load latest".
 - Keyboard: tiles are focusable. Arrow keys nudge a tile on the board; Enter
@@ -158,34 +170,22 @@ ids that are no longer in the list are dropped silently.
 
 Live updates between visitors, accounts, poem history, moderation.
 
-## Appendix: personal-site word list
+## Appendix: personal-site word list (Knicks)
+
+Taken from: "Neighbors invited neighbors over. Strangers high fived one
+another in the street. Subway conductors sang their announcements and bus
+drivers danced behind the wheel." Lowercased (the package lowercases everything
+except `I`), plus the package's filler words.
 
 ```ts
-export const words = [
-  { text: "a", count: 2 }, { text: "and", count: 2 }, { text: "bird", count: 3 },
-  { text: "er", count: 2 }, { text: "her", count: 2 }, { text: "I", count: 2 },
-  { text: "in", count: 2 }, { text: "ing", count: 2 }, { text: "is", count: 2 },
-  { text: "like", count: 2 }, { text: "ly", count: 2 }, { text: "my", count: 2 },
-  { text: "of", count: 2 }, { text: "s", count: 2 }, { text: "she", count: 2 },
-  { text: "the", count: 2 },
-  "about", "above", "along", "always", "am", "an", "ancient", "are", "as", "at",
-  "avian", "bath", "be", "beautiful", "binoculars", "black", "branch", "brilliant",
-  "bug", "but", "by", "call", "camera", "can", "cardinal", "chick", "chickadee",
-  "color", "come", "common", "crow", "d", "did", "distance", "distant", "dive", "do",
-  "duck", "e", "early", "eat", "ed", "egg", "es", "every", "fall", "feather", "feed",
-  "female", "finch", "flight", "flit", "flock", "fly", "follow", "for", "forest",
-  "friend", "from", "full", "gather", "get", "give", "goose", "got", "great",
-  "ground", "happy", "has", "have", "he", "here", "him", "his", "hope", "house",
-  "hover", "how", "hum", "hunt", "identify", "if", "intelligent", "it", "jay",
-  "juvenile", "know", "lake", "land", "listen", "look", "loud", "love", "make",
-  "male", "mate", "me", "migrate", "migration", "more", "must", "nest", "no",
-  "north", "on", "only", "or", "our", "out", "over", "pecker", "plumage", "preen",
-  "protect", "r", "raptor", "rare", "red", "robin", "rookery", "route", "saw",
-  "scope", "sea", "see", "shot", "sight", "sing", "sky", "so", "soar", "some",
-  "song", "sound", "south", "sparrow", "species", "spot", "swallow", "sweet",
-  "than", "that", "then", "there", "they", "this", "through", "thrush", "tiny",
-  "tit", "to", "too", "tree", "try", "up", "us", "use", "wait", "warble", "was",
-  "watch", "we", "were", "who", "why", "will", "wing", "with", "wood", "world",
-  "worm", "wren", "y", "year", "you",
+import { fillerWords } from "magnetic-poem";
+
+const knicksWords = [
+  { text: "neighbors", count: 2 }, { text: "the", count: 2 },
+  "invited", "over", "strangers", "high", "fived", "one", "another", "in",
+  "street", "subway", "conductors", "sang", "their", "announcements", "and",
+  "bus", "drivers", "danced", "behind", "wheel",
 ];
+
+export const words = [...knicksWords, ...fillerWords];
 ```

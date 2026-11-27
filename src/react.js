@@ -1,6 +1,6 @@
 // The <MagneticPoem> React component. Written without JSX so it needs no compile step.
 import { createElement as h, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { boardTiles, cleanMagnets, defaultWords } from './words.js';
+import { normalizeWords, cleanMagnets, defaultWords } from './words.js';
 import { homeLayout, hashString } from './layout.js';
 
 const DRAG_THRESHOLD = 4; // px of movement before a press becomes a drag
@@ -60,7 +60,7 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
   },
   ref,
 ) {
-  const tiles = useMemo(() => boardTiles(words), [words]);
+  const tiles = useMemo(() => normalizeWords(words), [words]);
   const tileById = useMemo(() => new Map(tiles.map((t) => [t.id, t])), [tiles]);
 
   const [base, setBase] = useState(null); // last loaded or saved PoemState

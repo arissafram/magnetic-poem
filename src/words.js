@@ -30,15 +30,6 @@ export function normalizeWords(words) {
   return tiles;
 }
 
-/**
- * Little connecting words that are always on the board, whatever list the host passes, so any
- * set of words can be joined into sentences.
- */
-export const fillerWords = ['a', 'is', 'are', 'was', 'of', 'to', 'with', 'I', 'we', 's'];
-
-/** The tiles on the board: the host's words followed by the filler words. */
-export const boardTiles = (words) => normalizeWords([...words, ...fillerWords]);
-
 /** Lowercase a word, except the pronoun I (and I'm, I'd, I'll, I've). */
 export const lowerCase = (word) => (/^I($|['’])/.test(word) ? 'I' + word.slice(1).toLowerCase() : word.toLowerCase());
 
@@ -64,31 +55,44 @@ export function cleanMagnets(magnets, tileIds) {
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-// An original general-purpose list: about 150 words plus suffix tiles. Common little words come
-// in multiples so a poem can use them more than once.
-export const defaultWords = [
-  { text: 'the', count: 3 }, { text: 'a', count: 2 }, { text: 'and', count: 2 }, { text: 'I', count: 2 },
-  { text: 'of', count: 2 }, { text: 'to', count: 2 }, { text: 'in', count: 2 }, { text: 'is', count: 2 },
-  { text: 'you', count: 2 }, { text: 'my', count: 2 },
-  { text: 's', count: 3 }, { text: 'ing', count: 2 }, { text: 'ed', count: 2 }, { text: 'ly', count: 2 },
-  'es', 'd', 'er', 'r', 'y', 'e',
-  // little words
-  'an', 'or', 'but', 'if', 'as', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'over', 'under',
-  'through', 'without', 'me', 'your', 'we', 'us', 'our', 'they', 'he', 'she', 'it', 'his', 'her',
-  'their', 'this', 'that', 'what', 'who', 'when', 'where', 'why', 'how', 'not', 'no', 'yes', 'so',
-  'than', 'like', 'still', 'again', 'here', 'there', 'now', 'then', 'always', 'never', 'only', 'almost',
-  // verbs
-  'am', 'are', 'was', 'be', 'have', 'can', 'will', 'must', 'let', 'go', 'come', 'make', 'give',
-  'take', 'want', 'know', 'dream', 'sleep', 'wake', 'sing', 'dance', 'run', 'fall', 'rise', 'drift',
-  'burn', 'grow', 'break', 'hold', 'kiss', 'whisper', 'remember', 'forget', 'wish', 'wait', 'stay',
-  'find', 'lose', 'shine',
+// The default list: about 100 everyday, evocative base words plus the filler words that join
+// them into sentences. Written for this package, not taken from any commercial kit.
+
+/** About 100 nouns, verbs and describing words: the words a poem is made of. */
+export const baseWords = [
   // nouns
-  'heart', 'sky', 'sea', 'moon', 'sun', 'star', 'rain', 'storm', 'wind', 'fire', 'light', 'shadow',
-  'night', 'morning', 'summer', 'winter', 'river', 'stone', 'garden', 'rose', 'leaf', 'road', 'home',
-  'window', 'door', 'song', 'voice', 'word', 'time', 'day', 'life', 'world', 'hand', 'eye', 'mouth',
-  'skin', 'bone', 'honey', 'salt', 'water', 'smoke', 'mirror', 'ghost', 'coffee', 'city', 'secret',
+  'moon', 'sun', 'star', 'sky', 'sea', 'rain', 'storm', 'wind', 'fire', 'river', 'stone', 'garden',
+  'rose', 'leaf', 'tree', 'night', 'morning', 'summer', 'winter', 'shadow', 'light', 'heart',
+  'dream', 'song', 'voice', 'hand', 'eye', 'mouth', 'skin', 'bone', 'honey', 'salt', 'smoke',
+  'mirror', 'ghost', 'window', 'door', 'road', 'home', 'city', 'coffee', 'kiss', 'secret', 'world',
+  'time', 'day', 'life',
+  // verbs
+  'whisper', 'run', 'burn', 'dance', 'sing', 'fall', 'rise', 'drift', 'grow', 'break', 'hold',
+  'touch', 'remember', 'forget', 'wish', 'wait', 'wake', 'sleep', 'find', 'lose', 'shine', 'love',
+  'want', 'need', 'know', 'go', 'come', 'make', 'give', 'take', 'see', 'feel',
   // describing words
   'blue', 'red', 'green', 'golden', 'silver', 'soft', 'wild', 'sweet', 'bitter', 'quiet', 'loud',
   'slow', 'deep', 'tender', 'cold', 'warm', 'bright', 'dark', 'lonely', 'broken', 'strange', 'old',
-  'new', 'small', 'endless', 'very',
+  'new', 'small', 'endless', 'sad', 'happy',
 ];
+
+/**
+ * Articles, pronouns, prepositions, conjunctions and helpers, with extra copies of the most
+ * common ones, plus the suffix tiles. Add them to any list: `[...myWords, ...fillerWords]`.
+ */
+export const fillerWords = [
+  { text: 'the', count: 3 }, { text: 'a', count: 2 }, { text: 'I', count: 2 }, { text: 'and', count: 2 },
+  { text: 'you', count: 2 }, { text: 'is', count: 2 }, { text: 'of', count: 2 }, { text: 'to', count: 2 },
+  { text: 'in', count: 2 }, { text: 'my', count: 2 },
+  'an', 'we', 'it', 'not', 'me', 'your', 'our', 'us', 'he', 'she', 'they', 'his', 'her', 'their',
+  'this', 'that', 'what', 'who', 'when', 'where', 'why', 'how', 'are', 'was', 'were', 'be', 'am',
+  'have', 'has', 'can', 'will', 'do', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'over',
+  'under', 'through', 'like', 'but', 'or', 'if', 'so', 'as', 'than', 'no', 'all', 'here', 'there',
+  'now', 'then', 'still', 'again', 'always', 'never', 'only', 'very', 'too',
+  // suffixes
+  { text: 's', count: 3 }, { text: 'ing', count: 2 }, { text: 'ed', count: 2 }, { text: 'ly', count: 2 },
+  'es', 'd', 'er', 'r', 'y', 'e',
+];
+
+/** The component's default: baseWords followed by fillerWords. */
+export const defaultWords = [...baseWords, ...fillerWords];

@@ -34,8 +34,9 @@ export type SaveResult = { ok: true; state: PoemState } | { ok: false; current: 
 export const SUFFIXES: string[];
 /** Words are lowercased except I (and I'm, I'd, I'll, I've). */
 export function normalizeWords(words: WordInput[]): Tile[];
+/** baseWords followed by fillerWords. */
 export const defaultWords: WordInput[];
-/** Connecting words always added after the host's list: a, is, are, was, of, to, with, I, we, s. */
-export const fillerWords: string[];
-/** The tiles on the board: normalizeWords([...words, ...fillerWords]). */
-export function boardTiles(words: WordInput[]): Tile[];
+/** About 100 everyday nouns, verbs and describing words. */
+export const baseWords: WordInput[];
+/** Articles, pronouns, prepositions, conjunctions, helpers and suffix tiles. Use `[...myWords, ...fillerWords]`. */
+export const fillerWords: WordInput[];

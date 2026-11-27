@@ -137,15 +137,26 @@ const words = [
 ```
 
 A word can also be listed again instead of using `count` (`['the', 'sky', 'the']`), which keeps it
-in place in the reading order. Ten filler words are always added after your list, on both the board and the server, so any set
-of words can be joined into sentences: `a is are was of to with I we s` (exported as
-`fillerWords`; `boardTiles(words)` gives the full set of tiles). A filler word that is also in
-your list is just another copy of it.
+in place in the reading order.
 
 Each copy gets the id `<text>-<n>` (`bird-1`, `bird-2`, `bird-3`), so reordering the list doesn't
 break saved poems. `s es ed d ing ly er r y e` are suffix tiles unless `suffix: false`. Words are
-lowercased, except I (and I'm, I'd, I'll, I've). `normalizeWords(words)` returns the tiles; `defaultWords` is an original
-general-purpose list of about 170 words plus suffixes.
+lowercased, except I (and I'm, I'd, I'll, I've). `normalizeWords(words)` returns the tiles.
+
+### Built-in lists
+
+All three are exported from both `magnetic-poem` and `magnetic-poem/server`, and are original to
+this package.
+
+- `baseWords`: about 100 everyday nouns, verbs and describing words (moon, whisper, golden…).
+- `fillerWords`: articles, pronouns, prepositions, conjunctions and helpers (a, the, I, you, is,
+  and, of…), with extra copies of the most common ones, plus the suffix tiles. Add them to your
+  own list to make it easy to join words into sentences: `[...myWords, ...fillerWords]`. A filler
+  word that is also in your list is just another copy of it.
+- `defaultWords`: `[...baseWords, ...fillerWords]`, the component's default.
+
+Pass the same list to the component and to `handlePoemRequest`, so the server accepts every word
+on the board.
 
 ## Develop
 

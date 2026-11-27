@@ -1,7 +1,7 @@
 // Dev page: the component talks to a fake /api/poem that runs the real server handler in memory.
 import { createElement, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MagneticPoem, boardTiles } from '../src/index.js';
+import { MagneticPoem, normalizeWords } from '../src/index.js';
 import { handlePoemRequest, memoryStorage } from '../src/server.js';
 import { words } from './words.js';
 
@@ -19,7 +19,7 @@ window.fetch = async (input, init) => {
 // To see the conflict message: move a word, run `demoOtherVisitorSaves()` in the console, then Save.
 window.demoOtherVisitorSaves = async () => {
   const s = (await storage.get()) ?? { version: 0, magnets: [] };
-  const tiles = boardTiles(words);
+  const tiles = normalizeWords(words);
   const pick = () => tiles[Math.floor(Math.random() * tiles.length)].id;
   const ids = [...new Set([pick(), pick(), pick()])];
   await storage.put({ version: s.version + 1, magnets: ids.map((id, i) => ({ id, x: 0.3 + i * 0.12, y: 0.5 })) }, s.version);
