@@ -53,7 +53,8 @@
 }
 
 .mp-tile--lifted,
-.mp--measuring .mp-board .mp-tile {
+.mp--measuring .mp-board .mp-tile,
+.mp--loading .mp-board .mp-tile {
   visibility: hidden;
 }
 

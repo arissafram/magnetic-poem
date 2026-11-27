@@ -353,6 +353,9 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
   const movedIds = new Set(magnets.map((m) => m.id));
   const dirty = !!base && !sameMagnets(magnets, base.magnets);
   const busy = status === 'loading' || status === 'load-error' || status === 'saving';
+  // Until the first load resolves, the saved poem is unknown: hide the tiles rather than flash
+  // every word at its home spot. Later reloads keep showing the current poem.
+  const firstLoad = !base && status === 'loading';
 
   const onStatusRef = useRef(onStatusChange);
   onStatusRef.current = onStatusChange;
@@ -371,7 +374,7 @@ export const MagneticPoem = forwardRef(function MagneticPoem(
     'div',
     {
       ref: rootRef,
-      className: ['mp', drag && 'mp--dragging', !layout && 'mp--measuring', className].filter(Boolean).join(' '),
+      className: ['mp', drag && 'mp--dragging', !layout && 'mp--measuring', firstLoad && 'mp--loading', className].filter(Boolean).join(' '),
       style: {
         '--mp-fit': layout?.scale ?? 1,
         '--mp-size': magnetSize,
